@@ -16,6 +16,22 @@ module.exports = async function handler(req, res) {
     return res.status(200).json({ givers: data });
   }
 
+  // Record an offline gift (Zelle, Cash App, cash, check)
+  if (action === 'record' && req.method === 'POST') {
+    const { full_name, email, phone, amount, method, date } = req.body || {};
+    const amt = parseFloat(amount);
+    const methods = ['zelle', 'cashapp', 'cash', 'check', 'other'];
+    if (!full_name || !email || !(amt > 0) || !methods.includes(method)) return res.status(400).json({ error: 'Name, email, amount and method are required' });
+    const when = date ? new Date(date + 'T12:00:00-06:00') : new Date();
+    if (isNaN(when)) return res.status(400).json({ error: 'Invalid date' });
+    const { error } = await supabase.from('kim_givers').insert({
+      full_name: String(full_name).trim(), email: String(email).trim().toLowerCase(), phone: phone ? String(phone).trim() : null,
+      amount: amt, frequency: 'one-time', tier: 'Offline', method, status: 'completed', created_at: when.toISOString()
+    });
+    if (error) return res.status(500).json({ error: error.message });
+    return res.status(200).json({ success: true });
+  }
+
   // Message givers
   if (action === 'message' && req.method === 'POST') {
     const { type, body, subject } = req.body;

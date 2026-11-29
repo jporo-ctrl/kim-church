@@ -94,6 +94,7 @@ module.exports = async function handler(req, res) {
             <p style="font-size:14px;font-style:italic;color:#6B6560;line-height:1.7;margin:0;">"Each of you should give what you have decided in your heart to give — not reluctantly or under compulsion, for God loves a cheerful giver." — 2 Corinthians 9:7</p>
           </div>
           <p style="font-size:15px;line-height:1.8;color:#6B6560;">Apostle Joshua and the KIM team will be praying over every partner by name.</p>
+          <p style="font-size:14px;line-height:1.8;color:#6B6560;">View your giving history, download your statement, or manage a recurring gift anytime at <a href="https://kim.church/my-giving" style="color:#C8922A;">kim.church/my-giving</a>.</p>
           <p style="font-size:13px;color:#6B6560;margin-top:32px;">— Kingdom Insights Ministries<br>kim.church</p>
         </div>
       </div>`

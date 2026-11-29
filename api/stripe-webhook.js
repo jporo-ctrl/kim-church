@@ -9,6 +9,11 @@ async function handler(req, res) {
   try { event = stripe.webhooks.constructEvent(await readRaw(req), req.headers['stripe-signature'], process.env.STRIPE_WEBHOOK_SECRET); }
   catch (err) { console.error('webhook signature failed:', err.message); return res.status(400).send('Bad signature'); }
   try {
+    if (event.type === 'payment_intent.succeeded' || event.type === 'payment_intent.payment_failed') {
+      const pi = event.data.object;
+      const sb = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+      await sb.from('kim_givers').update({ status: event.type === 'payment_intent.succeeded' ? 'completed' : 'failed' }).eq('stripe_payment_intent', pi.id);
+    }
     if (event.type === 'invoice.paid') {
       const inv = event.data.object;
       if (inv.billing_reason === 'subscription_cycle') {

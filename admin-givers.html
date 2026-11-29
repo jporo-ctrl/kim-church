@@ -88,6 +88,19 @@ tr:hover td{background:#FAFAFA}
   <div class="admin-body">
     <h1 class="page-title">Givers</h1>
     <p class="page-sub" id="last-updated">Loading...</p>
+    <details id="record-gift" style="margin:16px 0 24px;border:1px solid #e5ddd0;border-radius:10px;padding:14px 16px;background:#fff">
+      <summary style="cursor:pointer;font-weight:600;color:#1A1613">+ Record an offline gift (Zelle, Cash App, cash, check)</summary>
+      <div style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:10px;margin-top:14px">
+        <input id="rg-name" class="table-search" placeholder="Full name">
+        <input id="rg-email" class="table-search" type="email" placeholder="Email">
+        <input id="rg-phone" class="table-search" type="tel" placeholder="Phone">
+        <input id="rg-amount" class="table-search" type="number" step="0.01" min="0.01" placeholder="Amount">
+        <select id="rg-method" class="table-search"><option value="zelle">Zelle</option><option value="cashapp">Cash App</option><option value="cash">Cash</option><option value="check">Check</option><option value="other">Other</option></select>
+        <input id="rg-date" class="table-search" type="date">
+      </div>
+      <button class="send-btn" style="margin-top:12px" onclick="recordGift()">Save gift</button>
+      <span id="rg-status" style="margin-left:12px;font-size:13px"></span>
+    </details>
     <div class="stats-row">
       <div class="stat-card"><p class="stat-label">Total Givers</p><div class="stat-value" id="stat-count">—</div></div>
       <div class="stat-card"><p class="stat-label">Total Given</p><div class="stat-value" id="stat-total">—</div></div>
@@ -168,6 +181,16 @@ function renderTable(data){
     const fb=g.frequency==='one-time'?'<span class="badge badge-gray">One-time</span>':'<span class="badge badge-gold">'+g.frequency+'</span>';
     return '<tr><td>'+g.full_name+'</td><td>'+(g.email||'—')+'</td><td>'+(g.phone||'—')+'</td><td>$'+parseFloat(g.amount).toFixed(2)+'</td><td>'+fb+'</td><td>'+sb+'</td><td>'+d+'</td></tr>';
   }).join('');
+}
+async function recordGift(){
+  const v = id => document.getElementById(id).value.trim(); const st = document.getElementById('rg-status');
+  st.textContent = 'Saving...';
+  try {
+    const res = await fetch('/api/admin?action=record', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': PASS },
+      body: JSON.stringify({ full_name: v('rg-name'), email: v('rg-email'), phone: v('rg-phone'), amount: v('rg-amount'), method: v('rg-method'), date: v('rg-date') }) });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error || 'Save failed');
+    st.textContent = 'Saved ✓'; ['rg-name', 'rg-email', 'rg-phone', 'rg-amount'].forEach(i => document.getElementById(i).value = ''); loadGivers();
+  } catch (e) { st.textContent = e.message; }
 }
 function filterTable(){
   const q=document.getElementById('table-search').value.toLowerCase();
