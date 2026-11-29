@@ -322,3 +322,39 @@
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pin);
   else pin();
 })();
+
+// KIM-INSTALL-BANNER: "install the app" card on every page (home page keeps its own)
+(function () {
+  function run() {
+    if (document.getElementById('pwa-banner')) return;
+    var ua = navigator.userAgent;
+    var isIOS = /iphone|ipad|ipod/i.test(ua), isAndroid = /android/i.test(ua);
+    var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
+    var dismissed = false; try { dismissed = localStorage.getItem('pwa-dismissed') === '1'; } catch (e) {}
+    if (standalone || dismissed || (!isIOS && !isAndroid)) return;
+    var bar = document.createElement('div');
+    bar.id = 'kim-install-bar';
+    bar.style.cssText = 'display:none;position:fixed;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));z-index:1003;background:#0D0D0D;border:1px solid rgba(200,146,42,0.4);border-radius:12px;padding:14px 44px 14px 16px;font-family:Optima,Marcellus,Candara,sans-serif;color:rgba(245,237,216,0.85);font-size:13px;box-shadow:0 8px 24px rgba(0,0,0,0.4)';
+    var share = '<svg xmlns="http://www.w3.org/2000/svg" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="#C8922A" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>';
+    bar.innerHTML = '<div style="margin-bottom:6px;color:#F5EDD8;font-size:14px">Install the KIM app on your phone</div>' +
+      '<div id="kim-install-how" style="display:flex;align-items:center;gap:6px;flex-wrap:wrap">Tap ' + share +
+      ' <b style="color:#C8922A">Share</b> below, then <b style="color:#C8922A">Add to Home Screen</b></div>' +
+      '<button aria-label="Close" style="position:absolute;top:8px;right:10px;background:none;border:none;color:rgba(245,237,216,0.5);font-size:20px;cursor:pointer">&#10005;</button>';
+    function close() { bar.remove(); try { localStorage.setItem('pwa-dismissed', '1'); } catch (e) {} }
+    bar.querySelector('button').onclick = close;
+    document.body.appendChild(bar);
+    if (isIOS) bar.style.display = 'block';
+    if (isAndroid) {
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault(); var dp = e;
+        var how = document.getElementById('kim-install-how');
+        how.innerHTML = '<button style="background:#C8922A;color:#0D0D0D;border:none;border-radius:8px;padding:8px 20px;font-family:inherit;font-size:13px;font-weight:600;cursor:pointer">Install KIM App</button>';
+        how.querySelector('button').onclick = async function () {
+          dp.prompt(); var r = await dp.userChoice; if (r.outcome === 'accepted') close();
+        };
+        bar.style.display = 'block';
+      });
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', run); else run();
+})();
