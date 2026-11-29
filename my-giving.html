@@ -1,0 +1,137 @@
+const { createClient } = require('@supabase/supabase-js');
+const crypto = require('crypto');
+const sha = t => crypto.createHash('sha256').update(t).digest('hex');
+const likeSafe = s => s.replace(/[\\%_]/g, m => '\\' + m);
+
+module.exports = async function handler(req, res) {
+  if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
+  const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
+  const { action, email, token } = req.body || {};
+  try {
+    if (action === 'send') {
+      const e = String(email || '').trim().toLowerCase();
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(e)) return res.status(400).json({ error: 'Please enter a valid email.' });
+      const since = new Date(Date.now() - 15 * 60 * 1000).toISOString();
+      const { count } = await supabase.from('kim_giving_tokens').select('*', { count: 'exact', head: true }).eq('email', e).gte('created_at', since);
+      if ((count || 0) < 3) {
+        const { data: found } = await supabase.from('kim_givers').select('id').ilike('email', likeSafe(e)).limit(1);
+        if (found && found.length) {
+          const raw = crypto.randomBytes(32).toString('hex');
+          await supabase.from('kim_giving_tokens').insert({ token_hash: sha(raw), email: e, expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
+          const base = process.env.VERCEL_ENV === 'production' ? 'https://kim.church' : 'https://' + req.headers.host;
+          const link = `${base}/my-giving?t=${raw}`;
+          await fetch('https://api.resend.com/emails', {
+            method: 'POST',
+            headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              from: 'Kingdom Insights Ministries <give@kim.church>', to: [e], subject: 'Your KIM giving history',
+              html: `<p>Click below to view your giving history and statement. This link works for 1 hour.</p><p><a href="${link}">View my giving</a></p><p>If you didn't request this, you can ignore this email.</p><p>Kingdom Insights Ministries</p>`
+            })
+          });
+        }
+      }
+      return res.status(200).json({ ok: true });
+    }
+    if (action === 'list') {
+      if (!token) return res.status(401).json({ error: 'Link missing.' });
+      const { data: t } = await supabase.from('kim_giving_tokens').select('email, expires_at').eq('token_hash', sha(String(token))).maybeSingle();
+      if (!t || new Date(t.expires_at) < new Date()) return res.status(401).json({ error: 'This link has expired. Please request a new one.' });
+      const { data: gifts, error } = await supabase.from('kim_givers')
+        .select('full_name, amount, status, created_at').ilike('email', likeSafe(t.email))
+        .not('status', 'in', '(pending,failed,canceled)').order('created_at', { ascending: false });
+      if (error) throw error;
+      return res.status(200).json({ email: t.email, gifts });
+    }
+    return res.status(400).json({ error: 'Unknown action' });
+  } catch (err) {
+    console.error('my-giving error:', err);
+    return res.status(500).json({ error: 'Something went wrong. Please try again.' });
+  }
+};
+<!DOCTYPE html>
+<html lang="en"><head>
+<meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>My Giving | Kingdom Insights Ministries</title>
+<link rel="manifest" href="/manifest.json"><link rel="apple-touch-icon" href="/apple-touch-icon.png">
+<style>
+:root{--gold:#C8922A;--bg:#0D0D0D;--text:#F5EDD8;--muted:#A89F8C}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--text);font-family:Optima,Candara,sans-serif;padding-top:72px}
+.wrap{max-width:720px;margin:0 auto;padding:40px 20px}
+h1{color:var(--gold);font-weight:400;margin:0 0 8px}
+.lead{color:var(--muted);margin:0 0 28px}
+input,select{width:100%;padding:14px;border-radius:8px;border:1px solid #333;background:#161616;color:var(--text);font:inherit;font-size:16px}
+button{margin-top:12px;width:100%;padding:14px;border:0;border-radius:8px;background:var(--gold);color:#0D0D0D;font:inherit;font-size:16px;cursor:pointer}
+.msg{margin-top:16px;color:var(--muted)}
+.cards{display:flex;gap:12px;margin:20px 0}
+.card{flex:1;background:#161616;border:1px solid #2a2a2a;border-radius:10px;padding:16px}
+.card b{display:block;font-size:24px;color:var(--gold)}
+table{width:100%;border-collapse:collapse;margin-top:12px}
+td,th{padding:10px 6px;border-bottom:1px solid #2a2a2a;text-align:left}
+.amt{text-align:right}
+.print-only{display:none}
+@media print{#kim-nav,.no-print{display:none!important}body{background:#fff;color:#000;padding:0}.print-only{display:block}.card{background:#fff;border-color:#999}.card b,h1{color:#000}td,th{border-color:#999}}
+</style></head><body>
+<div class="wrap">
+  <div id="ask">
+    <h1>My Giving</h1>
+    <p class="lead">Enter the email you used when giving. We'll send you a secure link to view your gifts and download your giving statement.</p>
+    <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
+    <button id="send-btn" onclick="sendLink()">Email me a link</button>
+    <div class="msg" id="ask-msg"></div>
+  </div>
+  <div id="history" style="display:none">
+    <div class="print-only"><strong>Kingdom Insights Ministries</strong><br>1418 W Pipeline Rd #145, Hurst, TX 76053<br>kim.church<br><br></div>
+    <h1 id="h-title">My Giving</h1>
+    <p class="lead" id="h-sub"></p>
+    <div class="no-print"><select id="year" onchange="render()"></select></div>
+    <div class="cards"><div class="card">Total<b id="t-total">$0.00</b></div><div class="card">Gifts<b id="t-count">0</b></div></div>
+    <table><thead><tr><th>Date</th><th class="amt">Amount</th></tr></thead><tbody id="rows"></tbody></table>
+    <p class="print-only" style="margin-top:24px">No goods or services were provided in exchange for these contributions.</p>
+    <button class="no-print" onclick="window.print()">Download / print statement</button>
+  </div>
+</div>
+<script>
+let gifts = [], donor = '';
+const fmt = n => '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+async function post(body) {
+  const r = await fetch('/api/my-giving', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  const j = await r.json(); if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j;
+}
+async function sendLink() {
+  const m = document.getElementById('ask-msg'), b = document.getElementById('send-btn');
+  b.disabled = true; m.textContent = 'Sending...';
+  try { await post({ action: 'send', email: document.getElementById('email').value.trim() });
+    m.textContent = 'If we have gifts under that email, a link is on its way. Check your inbox and spam folder. The link works for 1 hour.';
+  } catch (err) { m.textContent = err.message; }
+  b.disabled = false;
+}
+function render() {
+  const y = document.getElementById('year').value;
+  const list = gifts.filter(g => new Date(g.created_at).getFullYear() == y);
+  document.getElementById('h-title').textContent = y + ' Giving Statement';
+  document.getElementById('h-sub').textContent = donor;
+  document.getElementById('t-total').textContent = fmt(list.reduce((s, g) => s + Number(g.amount || 0), 0));
+  document.getElementById('t-count').textContent = list.length;
+  document.getElementById('rows').innerHTML = list.map(g => `<tr><td>${new Date(g.created_at).toLocaleDateString('en-US')}</td><td class="amt">${fmt(g.amount)}</td></tr>`).join('') || '<tr><td colspan="2">No gifts this year.</td></tr>';
+}
+(async function init() {
+  const t = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('kimGiveToken');
+  if (!t) return;
+  sessionStorage.setItem('kimGiveToken', t); history.replaceState(null, '', location.pathname);
+  document.getElementById('ask').style.display = 'none'; document.getElementById('history').style.display = 'block';
+  try {
+    const d = await post({ action: 'list', token: t }); gifts = d.gifts || [];
+    const named = gifts.find(g => g.full_name); donor = (named ? named.full_name + ' · ' : '') + d.email;
+    const years = [...new Set(gifts.map(g => new Date(g.created_at).getFullYear()))].sort((a, b) => b - a);
+    if (!years.length) years.push(new Date().getFullYear());
+    document.getElementById('year').innerHTML = years.map(y => `<option>${y}</option>`).join(''); render();
+  } catch (err) {
+    sessionStorage.removeItem('kimGiveToken');
+    document.getElementById('history').style.display = 'none'; document.getElementById('ask').style.display = 'block';
+    document.getElementById('ask-msg').textContent = err.message;
+  }
+})();
+</script>
+<script src="/nav.js"></script>
+</body></html>
