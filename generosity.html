@@ -324,16 +324,14 @@
 </footer>
 
 <script>
-let stripe, cardElement, selectedFreq = 'weekly', currentAmount = 0;
+let stripe, elements, cardElement, selectedFreq = 'weekly', currentAmount = 0;
 
 async function initStripe() {
   const res = await fetch('/api/stripe-key');
   const { publishableKey } = await res.json();
   stripe = Stripe(publishableKey);
-  const elements = stripe.elements();
-  cardElement = elements.create('card', {
-    style: { base: { fontFamily: "Optima, Candara, sans-serif", fontSize: '15px', color: '#1A1613', '::placeholder': { color: '#BBB' } } }
-  });
+  elements = stripe.elements({ mode: 'payment', amount: 100, currency: 'usd', appearance: { variables: { fontFamily: 'Optima, Candara, sans-serif', colorText: '#1A1613' } } });
+  cardElement = elements.create('payment', { layout: 'tabs' });
   cardElement.mount('#card-element');
   cardElement.on('focus', () => document.getElementById('card-element').classList.add('focused'));
   cardElement.on('blur', () => document.getElementById('card-element').classList.remove('focused'));
@@ -395,6 +393,9 @@ async function handleGive() {
   document.getElementById('give-btn-text').textContent = 'Processing...';
 
   try {
+    elements.update({ amount: Math.round(finalAmount * 100) });
+    const { error: submitError } = await elements.submit();
+    if (submitError) throw new Error(submitError.message);
     const res = await fetch('/api/give', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -403,9 +404,9 @@ async function handleGive() {
     const { clientSecret, error } = await res.json();
     if (error) throw new Error(error);
 
-    const { paymentIntent, error: stripeError } = await stripe.confirmCardPayment(clientSecret, {
-      payment_method: { card: cardElement, billing_details: { name: (firstName + ' ' + lastName).trim(), email } }
-    });
+    const { paymentIntent, error: stripeError } = await stripe.confirmPayment({ elements, clientSecret, redirect: 'if_required',
+      confirmParams: { return_url: location.origin + location.pathname + '?gift=' + encodeURIComponent(JSON.stringify({ n: (firstName + ' ' + lastName).trim(), e: email, a: finalAmount, f: selectedFreq })),
+        payment_method_data: { billing_details: { name: (firstName + ' ' + lastName).trim(), email } } } });
     if (stripeError) throw new Error(stripeError.message);
 
     await fetch('/api/give-confirm', {
@@ -427,6 +428,19 @@ async function handleGive() {
 }
 
 initStripe();
+
+(async function handleReturn() {
+  const p = new URLSearchParams(location.search);
+  const piId = p.get('payment_intent'); if (!piId) return;
+  const g = JSON.parse(p.get('gift') || '{}'); const st = p.get('redirect_status');
+  history.replaceState(null, '', location.pathname);
+  if (st !== 'succeeded' && st !== 'processing') { const b = document.getElementById('error-banner'); if (b) { b.textContent = 'Your payment was not completed. Please try again.'; b.style.display = 'block'; } return; }
+  await fetch('/api/give-confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentIntentId: piId, full_name: g.n, email: g.e, amount: g.a, frequency: g.f, tier: 'General' }) });
+  const gs = document.getElementById('give-screen'), sa = document.getElementById('success-amount'), ss = document.getElementById('success-screen');
+  if (gs) gs.style.display = 'none'; if (sa && g.a) sa.textContent = '$' + Number(g.a).toFixed(2); if (ss) ss.style.display = 'block';
+})();
+
 </script>
 
   <script src="/nav.js"></script>

@@ -11,7 +11,7 @@ module.exports = async function handler(req, res) {
   const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
   try {
     const paymentIntent = await stripe.paymentIntents.create({
-      amount: amountCents, currency: 'usd',
+      amount: amountCents, currency: 'usd', automatic_payment_methods: { enabled: true },
       metadata: { full_name, email, phone: phone || '', frequency: frequency || 'one-time', tier: tier || '' }
     });
     await supabase.from('kim_givers').insert({

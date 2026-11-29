@@ -1,4 +1,4 @@
-const CACHE = 'kim-v1';
+const CACHE = 'kim-v2';
 const STATIC = [
   '/',
   '/give',
