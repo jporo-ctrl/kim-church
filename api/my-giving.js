@@ -42,6 +42,16 @@ module.exports = async function handler(req, res) {
       if (error) throw error;
       return res.status(200).json({ email: t.email, gifts });
     }
+    if (action === 'portal') {
+      const { data: t } = await supabase.from('kim_giving_tokens').select('email, expires_at').eq('token_hash', sha(String(token || ''))).maybeSingle();
+      if (!t || new Date(t.expires_at) < new Date()) return res.status(401).json({ error: 'This link has expired. Please request a new one.' });
+      const stripe = new (require('stripe'))(process.env.STRIPE_SECRET_KEY);
+      const found = await stripe.customers.list({ email: t.email, limit: 1 });
+      if (!found.data.length) return res.status(404).json({ error: 'No recurring gifts found for this email.' });
+      const base = process.env.VERCEL_ENV === 'production' ? 'https://kim.church' : 'https://' + req.headers.host;
+      const s = await stripe.billingPortal.sessions.create({ customer: found.data[0].id, return_url: base + '/my-giving' });
+      return res.status(200).json({ url: s.url });
+    }
     return res.status(400).json({ error: 'Unknown action' });
   } catch (err) {
     console.error('my-giving error:', err);

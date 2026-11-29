@@ -70,11 +70,13 @@ module.exports = async function handler(req, res) {
   const supabase = createClient(process.env.SUPABASE_URL, process.env.SUPABASE_SERVICE_KEY);
 
   try {
+    const pi = await new (require('stripe'))(process.env.STRIPE_SECRET_KEY).paymentIntents.retrieve(String(paymentIntentId || ''));
+    if (!['succeeded', 'processing'].includes(pi.status)) return res.status(400).json({ error: 'Payment not completed' });
     await supabase.from('kim_givers').update({ status: 'completed' }).eq('stripe_payment_intent', paymentIntentId);
 
     const firstName = full_name.trim().split(' ')[0];
     const amountFmt = parseFloat(amount).toFixed(2);
-    const freqLabel = frequency === 'monthly' ? 'monthly' : 'one-time';
+    const freqLabel = ({ weekly: 'weekly', 'bi-weekly': 'every 2 weeks', monthly: 'monthly' })[frequency] || 'one-time';
 
     await resend.emails.send({
       from: 'Kingdom Insights Ministries <give@kim.church>',

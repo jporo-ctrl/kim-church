@@ -127,8 +127,8 @@
   <div class="give-section">
     <p class="section-label">Frequency</p>
     <div class="freq-pills">
-      <button class="freq-pill" data-freq="one-time" onclick="selectFreq(this)">One Time</button>
-      <button class="freq-pill active" data-freq="weekly" onclick="selectFreq(this)">Weekly</button>
+      <button class="freq-pill active" data-freq="one-time" onclick="selectFreq(this)">One Time</button>
+      <button class="freq-pill" data-freq="weekly" onclick="selectFreq(this)">Weekly</button>
       <button class="freq-pill" data-freq="bi-weekly" onclick="selectFreq(this)">Bi-weekly</button>
       <button class="freq-pill" data-freq="monthly" onclick="selectFreq(this)">Monthly</button>
     </div>
@@ -184,7 +184,7 @@
 </div>
 
 <script>
-let stripe, elements, cardElement, selectedFreq = 'weekly', currentAmount = 0;
+let stripe, elements, cardElement, selectedFreq = 'one-time', currentAmount = 0;
 
 async function initStripe() {
   const res = await fetch('/api/stripe-key');
@@ -224,6 +224,11 @@ function selectFreq(btn) {
   document.querySelectorAll('.freq-pill').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   selectedFreq = btn.dataset.freq;
+  const labels = { weekly: 'every week', 'bi-weekly': 'every 2 weeks', monthly: 'every month' };
+  if (elements) elements.update({ mode: selectedFreq === 'one-time' ? 'payment' : 'subscription' });
+  let note = document.getElementById('freq-note');
+  if (!note) { note = document.createElement('p'); note.id = 'freq-note'; note.style.cssText = 'font-size:13px;margin-top:10px;color:#6B6560;text-align:center'; document.getElementById('give-btn').after(note); }
+  note.textContent = labels[selectedFreq] ? "You'll be charged this amount " + labels[selectedFreq] + " until you cancel. Cancel anytime at kim.church/my-giving." : '';
 }
 
 function updateBtn() {
