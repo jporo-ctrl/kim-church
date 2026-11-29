@@ -101,6 +101,14 @@ tr:hover td{background:#FAFAFA}
       <button class="send-btn" style="margin-top:12px" onclick="recordGift()">Save gift</button>
       <span id="rg-status" style="margin-left:12px;font-size:13px"></span>
     </details>
+    <details style="margin:0 0 24px;border:1px solid #e5ddd0;border-radius:10px;padding:14px 16px;background:#fff">
+      <summary style="cursor:pointer;font-weight:600;color:#1A1613">&#9993; Year-end giving statements</summary>
+      <p style="font-size:13px;color:#6B6560;margin:12px 0">Sent automatically every January 10 for the previous year. Givers already sent are skipped.</p>
+      <input id="st-year" class="table-search" type="number" placeholder="Year, e.g. 2026" style="max-width:180px">
+      <button class="send-btn" style="margin-top:10px" onclick="sendStatements(true)">Send test to give@kim.church</button>
+      <button class="send-btn" style="margin-top:10px" onclick="sendStatements(false)">Send to all givers</button>
+      <div id="st-status" style="margin-top:10px;font-size:13px"></div>
+    </details>
     <div class="stats-row">
       <div class="stat-card"><p class="stat-label">Total Givers</p><div class="stat-value" id="stat-count">—</div></div>
       <div class="stat-card"><p class="stat-label">Total Given</p><div class="stat-value" id="stat-total">—</div></div>
@@ -181,6 +189,16 @@ function renderTable(data){
     const fb=g.frequency==='one-time'?'<span class="badge badge-gray">One-time</span>':'<span class="badge badge-gold">'+g.frequency+'</span>';
     return '<tr><td>'+g.full_name+'</td><td>'+(g.email||'—')+'</td><td>'+(g.phone||'—')+'</td><td>$'+parseFloat(g.amount).toFixed(2)+'</td><td>'+fb+'</td><td>'+sb+'</td><td>'+d+'</td></tr>';
   }).join('');
+}
+async function sendStatements(test){
+  const year = parseInt(document.getElementById('st-year').value, 10) || (new Date().getFullYear() - 1);
+  if (!test && !confirm('Email ' + year + ' giving statements to every giver? Anyone already sent will be skipped.')) return;
+  const st = document.getElementById('st-status'); st.textContent = 'Sending...';
+  try {
+    const res = await fetch('/api/admin?action=statements', { method: 'POST', headers: { 'Content-Type': 'application/json', 'x-admin-password': PASS }, body: JSON.stringify({ year, test }) });
+    const j = await res.json(); if (!res.ok) throw new Error(j.error || 'Failed');
+    st.textContent = `Done: ${j.sent} sent, ${j.skipped} already sent, ${j.failed} failed (${j.donors} givers in ${year})`;
+  } catch (e) { st.textContent = e.message; }
 }
 async function recordGift(){
   const v = id => document.getElementById(id).value.trim(); const st = document.getElementById('rg-status');
