@@ -14,5 +14,11 @@
       "source": "/scan",
       "destination": "/children-pickup-scan"
     }
+  ],
+  "crons": [
+    {
+      "path": "/api/admin?action=statements-cron",
+      "schedule": "0 15 10 1 *"
+    }
   ]
 }
