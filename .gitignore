@@ -3,3 +3,7 @@
 node_modules/
 qr-checkin.png
 *.bak*
+*.bak
+.env.local
+.env*
+.DS_Store

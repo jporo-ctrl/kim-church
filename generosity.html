@@ -246,8 +246,8 @@
     <div class="give-section">
       <div class="freq-pills">
         <button class="freq-pill" data-freq="one-time" onclick="selectFreq(this)">One Time</button>
-        <button class="freq-pill active" data-freq="weekly" onclick="selectFreq(this)">Weekly</button>
-        <button class="freq-pill" data-freq="bi-weekly" onclick="selectFreq(this)">Bi-weekly</button>
+        <button class="freq-pill" data-freq="weekly" onclick="selectFreq(this)">Weekly</button>
+        <button class="freq-pill active" data-freq="bi-weekly" onclick="selectFreq(this)">Bi-weekly</button>
         <button class="freq-pill" data-freq="monthly" onclick="selectFreq(this)">Monthly</button>
       </div>
     </div>
@@ -259,7 +259,7 @@
         <input type="text" class="give-field" id="give-last" placeholder="Last Name" autocomplete="family-name">
       </div>
       <input type="email" class="give-field" id="give-email" placeholder="Email" autocomplete="email">
-      <input type="tel" class="give-field" id="give-phone" placeholder="Phone (optional)" autocomplete="tel">
+      <input type="tel" class="give-field" id="give-phone" placeholder="Phone" autocomplete="tel">
     </div>
     <div class="divider"></div>
     <div class="give-section">
@@ -324,17 +324,16 @@
 </footer>
 
 <script>
-let stripe, cardElement, selectedFreq = 'weekly', currentAmount = 0;
+let stripe, elements, cardElement, selectedFreq = 'bi-weekly', currentAmount = 0;
 
 async function initStripe() {
   const res = await fetch('/api/stripe-key');
   const { publishableKey } = await res.json();
   stripe = Stripe(publishableKey);
-  const elements = stripe.elements();
-  cardElement = elements.create('card', {
-    style: { base: { fontFamily: "Optima, Candara, sans-serif", fontSize: '15px', color: '#1A1613', '::placeholder': { color: '#BBB' } } }
-  });
+  elements = stripe.elements({ mode: 'payment', amount: 100, currency: 'usd', appearance: { variables: { fontFamily: 'Optima, Candara, sans-serif', colorText: '#1A1613' } } });
+  cardElement = elements.create('payment', { layout: 'tabs' });
   cardElement.mount('#card-element');
+  selectFreq(document.querySelector('.freq-pill.active'));
   cardElement.on('focus', () => document.getElementById('card-element').classList.add('focused'));
   cardElement.on('blur', () => document.getElementById('card-element').classList.remove('focused'));
   cardElement.on('change', e => {
@@ -364,6 +363,18 @@ function selectFreq(btn) {
   document.querySelectorAll('.freq-pill').forEach(b => b.classList.remove('active'));
   btn.classList.add('active');
   selectedFreq = btn.dataset.freq;
+  const labels = { weekly: 'every week', 'bi-weekly': 'every 2 weeks', monthly: 'every month' };
+  const wantMode = selectedFreq === 'one-time' ? 'payment' : 'subscription';
+  if (stripe && window.kimMode !== wantMode) {
+    if (cardElement) cardElement.destroy();
+    elements = stripe.elements({ mode: wantMode, amount: 100, currency: 'usd', appearance: { variables: { fontFamily: 'Optima, Candara, sans-serif', colorText: '#1A1613' } } });
+    cardElement = elements.create('payment', { layout: 'tabs' });
+    cardElement.mount('#card-element');
+    window.kimMode = wantMode;
+  }
+  let note = document.getElementById('freq-note');
+  if (!note) { note = document.createElement('p'); note.id = 'freq-note'; note.style.cssText = 'font-size:13px;margin-top:10px;color:#6B6560;text-align:center'; document.getElementById('give-btn').after(note); }
+  note.textContent = labels[selectedFreq] ? "You'll be charged this amount " + labels[selectedFreq] + " until you cancel. Cancel anytime at kim.church/my-giving." : '';
 }
 
 function updateGiveBtn() {
@@ -386,6 +397,7 @@ async function handleGive() {
   if (!amount || amount < 1) { errorEl.textContent = 'Please enter a gift amount.'; errorEl.style.display = 'block'; return; }
   if (!firstName) { errorEl.textContent = 'Please enter your first name.'; errorEl.style.display = 'block'; return; }
   if (!email) { errorEl.textContent = 'Please enter your email address.'; errorEl.style.display = 'block'; return; }
+  if (!phone || phone.replace(/\D/g, '').length < 10) { errorBanner.textContent = 'Please enter your phone number.'; errorBanner.style.display = 'block'; return; }
 
   let finalAmount = amount;
   if (coverFees) finalAmount = Math.round(((amount + 0.30) / (1 - 0.029)) * 100) / 100;
@@ -395,6 +407,9 @@ async function handleGive() {
   document.getElementById('give-btn-text').textContent = 'Processing...';
 
   try {
+    elements.update({ amount: Math.round(finalAmount * 100) });
+    const { error: submitError } = await elements.submit();
+    if (submitError) throw new Error(submitError.message);
     const res = await fetch('/api/give', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -403,9 +418,9 @@ async function handleGive() {
     const { clientSecret, error } = await res.json();
     if (error) throw new Error(error);
 
-    const { paymentIntent, error: stripeError } = await stripe.confirmCardPayment(clientSecret, {
-      payment_method: { card: cardElement, billing_details: { name: (firstName + ' ' + lastName).trim(), email } }
-    });
+    const { paymentIntent, error: stripeError } = await stripe.confirmPayment({ elements, clientSecret, redirect: 'if_required',
+      confirmParams: { return_url: location.origin + location.pathname + '?gift=' + encodeURIComponent(JSON.stringify({ n: (firstName + ' ' + lastName).trim(), e: email, a: finalAmount, f: selectedFreq })),
+        payment_method_data: { billing_details: { name: (firstName + ' ' + lastName).trim(), email } } } });
     if (stripeError) throw new Error(stripeError.message);
 
     await fetch('/api/give-confirm', {
@@ -427,6 +442,19 @@ async function handleGive() {
 }
 
 initStripe();
+
+(async function handleReturn() {
+  const p = new URLSearchParams(location.search);
+  const piId = p.get('payment_intent'); if (!piId) return;
+  const g = JSON.parse(p.get('gift') || '{}'); const st = p.get('redirect_status');
+  history.replaceState(null, '', location.pathname);
+  if (st !== 'succeeded' && st !== 'processing') { const b = document.getElementById('error-banner'); if (b) { b.textContent = 'Your payment was not completed. Please try again.'; b.style.display = 'block'; } return; }
+  await fetch('/api/give-confirm', { method: 'POST', headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ paymentIntentId: piId, full_name: g.n, email: g.e, amount: g.a, frequency: g.f, tier: 'General' }) });
+  const gs = document.getElementById('give-screen'), sa = document.getElementById('success-amount'), ss = document.getElementById('success-screen');
+  if (gs) gs.style.display = 'none'; if (sa && g.a) sa.textContent = '$' + Number(g.a).toFixed(2); if (ss) ss.style.display = 'block';
+})();
+
 </script>
 
   <script src="/nav.js"></script>

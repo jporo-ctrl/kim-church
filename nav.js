@@ -4,7 +4,8 @@
   style.textContent = `
     /* NAV BAR */
     #kim-nav {
-      position: fixed; top: 0; left: 0; right: 0; z-index: 1000;
+      position: fixed !important; top: 0 !important; left: 0; right: 0; z-index: 1000;
+      -webkit-backdrop-filter: blur(12px);
       display: flex; align-items: center; justify-content: space-between;
       padding: 0 40px; height: 72px;
       background: rgba(13,13,13,0.95);
@@ -306,4 +307,18 @@
   // Add top padding to body so content clears the fixed nav
   document.body.style.paddingTop = '72px';
 
+})();
+
+// KIM-PIN-NAV: keep the bar a direct child of <body> so it stays frozen on phones
+(function () {
+  function pin() {
+    var bar = document.getElementById('kim-nav');
+    if (!bar) return;
+    var wrap = bar.parentElement;
+    if (wrap && wrap !== document.body && wrap.parentElement !== document.body) {
+      document.body.insertBefore(wrap, document.body.firstChild);
+    }
+  }
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', pin);
+  else pin();
 })();
