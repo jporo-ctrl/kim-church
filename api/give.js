@@ -5,7 +5,7 @@ const PLANS = { weekly: { interval: 'week' }, 'bi-weekly': { interval: 'week', i
 module.exports = async function handler(req, res) {
   if (req.method !== 'POST') return res.status(405).json({ error: 'Method not allowed' });
   const { amount, frequency, full_name, email, phone, tier } = req.body;
-  if (!amount || !full_name || !email) return res.status(400).json({ error: 'Amount, name and email are required' });
+  if (!amount || !full_name || !email || !phone) return res.status(400).json({ error: 'Amount, name, email and phone are required' });
   const amountCents = Math.round(parseFloat(amount) * 100);
   if (amountCents < 100) return res.status(400).json({ error: 'Minimum gift is $1' });
   const freq = PLANS[frequency] ? frequency : 'one-time';
