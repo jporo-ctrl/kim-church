@@ -226,7 +226,14 @@ function selectFreq(btn) {
   btn.classList.add('active');
   selectedFreq = btn.dataset.freq;
   const labels = { weekly: 'every week', 'bi-weekly': 'every 2 weeks', monthly: 'every month' };
-  if (elements) elements.update({ mode: selectedFreq === 'one-time' ? 'payment' : 'subscription' });
+  const wantMode = selectedFreq === 'one-time' ? 'payment' : 'subscription';
+  if (stripe && window.kimMode !== wantMode) {
+    if (cardElement) cardElement.destroy();
+    elements = stripe.elements({ mode: wantMode, amount: 100, currency: 'usd', appearance: { variables: { fontFamily: 'Optima, Candara, sans-serif', colorText: '#1A1613' } } });
+    cardElement = elements.create('payment', { layout: 'tabs' });
+    cardElement.mount('#card-element');
+    window.kimMode = wantMode;
+  }
   let note = document.getElementById('freq-note');
   if (!note) { note = document.createElement('p'); note.id = 'freq-note'; note.style.cssText = 'font-size:13px;margin-top:10px;color:#6B6560;text-align:center'; document.getElementById('give-btn').after(note); }
   note.textContent = labels[selectedFreq] ? "You'll be charged this amount " + labels[selectedFreq] + " until you cancel. Cancel anytime at kim.church/my-giving." : '';
