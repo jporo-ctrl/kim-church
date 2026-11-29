@@ -327,7 +327,6 @@
 (function () {
   function run() {
     if (document.getElementById('pwa-banner')) return;
-    if (/^\/(give|generosity|my-giving)/.test(location.pathname)) return;
     var ua = navigator.userAgent;
     var isIOS = /iphone|ipad|ipod/i.test(ua), isAndroid = /android/i.test(ua);
     var standalone = window.navigator.standalone || window.matchMedia('(display-mode: standalone)').matches;
