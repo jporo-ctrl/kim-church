@@ -127,9 +127,9 @@
   <div class="give-section">
     <p class="section-label">Frequency</p>
     <div class="freq-pills">
-      <button class="freq-pill active" data-freq="one-time" onclick="selectFreq(this)">One Time</button>
+      <button class="freq-pill" data-freq="one-time" onclick="selectFreq(this)">One Time</button>
       <button class="freq-pill" data-freq="weekly" onclick="selectFreq(this)">Weekly</button>
-      <button class="freq-pill" data-freq="bi-weekly" onclick="selectFreq(this)">Bi-weekly</button>
+      <button class="freq-pill active" data-freq="bi-weekly" onclick="selectFreq(this)">Bi-weekly</button>
       <button class="freq-pill" data-freq="monthly" onclick="selectFreq(this)">Monthly</button>
     </div>
   </div>
@@ -184,7 +184,7 @@
 </div>
 
 <script>
-let stripe, elements, cardElement, selectedFreq = 'one-time', currentAmount = 0;
+let stripe, elements, cardElement, selectedFreq = 'bi-weekly', currentAmount = 0;
 
 async function initStripe() {
   const res = await fetch('/api/stripe-key');
@@ -193,6 +193,7 @@ async function initStripe() {
   elements = stripe.elements({ mode: 'payment', amount: 100, currency: 'usd', appearance: { variables: { fontFamily: 'Optima, Candara, sans-serif', colorText: '#1A1613' } } });
   cardElement = elements.create('payment', { layout: 'tabs' });
   cardElement.mount('#card-element');
+  selectFreq(document.querySelector('.freq-pill.active'));
   cardElement.on('focus', () => document.getElementById('card-element').classList.add('focused'));
   cardElement.on('blur', () => document.getElementById('card-element').classList.remove('focused'));
   cardElement.on('change', e => {
