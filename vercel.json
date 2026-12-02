@@ -2,7 +2,7 @@
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
-    { "source": "/generosity/home", "destination": "/campaign.html" }
+    { "source": "/generosity/home", "destination": "/campaign" }
   ],
   "redirects": [
     {
