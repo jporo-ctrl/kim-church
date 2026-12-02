@@ -60,6 +60,7 @@
   .notice { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; text-align: center; color: var(--muted); }
   .thanks { background: #F3F8EC; border: 1px solid #CFE3B8; color: #2F5A12; border-radius: 14px; padding: 18px; margin: 18px 0 0; text-align: center; font-size: 17px; line-height: 1.5; }
   .back { background: none; border: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; margin: 6px 0 14px; }
+  .sharebar { margin: 0 0 14px; } .sharemenu { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .sharemenu a { text-decoration: none; display: inline-block; }
   [hidden] { display: none !important; }
   .foot { text-align: center; color: #888; font-size: 13px; padding: 4px 20px 26px; }
   .loading { text-align: center; color: var(--muted); padding: 60px 20px; }
@@ -94,13 +95,30 @@
   function draw(c) {
     document.title = c.title + " — Kingdom Insights Ministries";
     app.textContent = "";
-    var amt = 50, item = "", chk = null;
+    var amt = 0, item = "", chk = null;
 
     if (thanks) app.appendChild(el("div", "thanks", "Thank you! Your gift was received and a receipt is on its way to your email."));
     if (c.imageUrl) {
       var im = el("img", "hero"); im.alt = ""; im.src = c.imageUrl; im.onerror = function () { im.style.display = "none"; }; app.appendChild(im);
     }
     app.appendChild(el("h1", "", c.title));
+    var sbar = el("div", "sharebar"); var sbtn = el("button", "chip", "Share this campaign"); sbtn.type = "button"; sbar.appendChild(sbtn);
+    var smenu = el("div", "sharemenu"); smenu.hidden = true; sbar.appendChild(smenu);
+    (function () {
+      var u = "https://kim.church/generosity/home", t = c.title + " | Kingdom Insights Ministries", tx = "Help us keep our doors open. " + u;
+      function link(label, href) { var l = el("a", "chip", label); l.href = href; l.target = "_blank"; l.rel = "noopener"; smenu.appendChild(l); }
+      link("Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u));
+      link("WhatsApp", "https://wa.me/?text=" + encodeURIComponent(t + " " + u));
+      link("X", "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(u));
+      link("Email", "mailto:?subject=" + encodeURIComponent(t) + "&body=" + encodeURIComponent(tx));
+      var cp = el("button", "chip", "Copy link"); cp.type = "button"; smenu.appendChild(cp);
+      cp.onclick = function () { var done = function () { cp.textContent = "Link copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, done); else done(); };
+      sbtn.onclick = function () {
+        if (navigator.share) { navigator.share({ title: t, text: "Help us keep our doors open.", url: u }).catch(function () {}); return; }
+        smenu.hidden = !smenu.hidden;
+      };
+    })();
+    app.appendChild(sbar);
 
     var card = el("div", "card");
     card.appendChild(el("div", "raised", money(c.raisedCents)));
