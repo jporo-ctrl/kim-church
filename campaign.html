@@ -1,0 +1,229 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generosity — Kingdom Insights Ministries</title>
+<meta name="description" content="$80 covers one hour of worship. $240 covers a Sunday. Help us cover a year of rent so our doors stay open every week.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://kim.church/generosity/home">
+<meta property="og:title" content="A Home for KIM Church">
+<meta property="og:description" content="$80 covers one hour of worship. $240 covers a Sunday. Help us cover a year of rent so our doors stay open every week.">
+<meta property="og:image" content="https://swxhwdyszgmjznvhmavq.supabase.co/storage/v1/object/public/campaign-images/1/1796187254404-4302609a.jpg">
+<meta name="twitter:card" content="summary_large_image">
+<meta name="twitter:title" content="A Home for KIM Church">
+<meta name="twitter:description" content="$80 covers one hour of worship. $240 covers a Sunday. Help us cover a year of rent so our doors stay open every week.">
+<meta name="twitter:image" content="https://swxhwdyszgmjznvhmavq.supabase.co/storage/v1/object/public/campaign-images/1/1796187254404-4302609a.jpg">
+<link rel="icon" href="/kim-logo.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Marcellus&display=swap" rel="stylesheet">
+<script src="https://js.stripe.com/v3/"></script>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --gold: #C8922A; --gold-deep: #8A6508; --deep: #0D0D0D; --ink: #1A1613; --muted: #6B5A40; --line: #E8DCC8; --cream: #FBF4E8; }
+  body { font-family: Optima, Marcellus, Candara, sans-serif; background: #EBEBEB; color: var(--ink); min-height: 100vh; }
+  .wrap { width: 100%; background: #fff; min-height: 100vh; display: flex; flex-direction: column; }
+  @media (min-width: 640px) {
+    body { display: flex; justify-content: center; padding: 40px 20px 60px; align-items: flex-start; }
+    .wrap { max-width: 560px; min-height: unset; border-radius: 20px; box-shadow: 0 4px 40px rgba(0,0,0,0.12); overflow: hidden; }
+  }
+  .header { background: var(--deep); padding: 16px 20px; text-align: center; }
+  .logo { font-size: 20px; font-weight: 600; color: #F5EDD8; }
+  .logo span { color: var(--gold); }
+  main { padding: 0 20px 28px; }
+  .hero { display: block; width: 100%; height: auto; max-height: 560px; object-fit: contain; background: var(--cream); border-radius: 14px; margin: 18px 0 16px; }
+  h1 { font-size: 28px; line-height: 1.2; margin: 18px 0 14px; font-weight: 600; }
+  .card { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 18px; margin-bottom: 18px; }
+  .raised { font-size: 32px; font-weight: 700; color: var(--gold-deep); }
+  .of { color: var(--muted); font-size: 15px; margin-top: 2px; }
+  .bar { height: 12px; background: #EADFC9; border-radius: 99px; overflow: hidden; margin: 14px 0 8px; }
+  .bar > i { display: block; height: 100%; background: linear-gradient(90deg, var(--gold), #E8B84B); border-radius: 99px; width: 0; transition: width .6s ease; }
+  .meta { display: flex; gap: 16px; flex-wrap: wrap; font-size: 14px; color: var(--muted); }
+  .story p { line-height: 1.65; margin-bottom: 12px; font-size: 16px; }
+  .section-label { font-size: 12px; letter-spacing: .14em; text-transform: uppercase; color: var(--muted); margin: 22px 0 10px; }
+  .chips { display: flex; flex-wrap: wrap; gap: 8px; }
+  .chip { font: inherit; font-size: 16px; padding: 11px 18px; border-radius: 999px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; }
+  .chip[aria-pressed="true"] { background: var(--deep); border-color: var(--deep); color: #F5EDD8; }
+  .item { text-align: left; border-radius: 14px; width: 100%; display: flex; justify-content: space-between; gap: 10px; }
+  .items { display: grid; gap: 8px; }
+  .field { display: block; width: 100%; font: inherit; font-size: 17px; padding: 13px 14px; border: 1.5px solid var(--line); border-radius: 12px; background: #fff; color: var(--ink); margin-bottom: 10px; }
+  .field:focus { outline: 2px solid var(--gold); border-color: var(--gold); }
+  .custom { display: flex; align-items: center; gap: 6px; margin-top: 10px; }
+  .custom .dollar { font-size: 22px; color: var(--muted); }
+  .custom .field { margin: 0; }
+  .check { display: flex; gap: 10px; align-items: flex-start; font-size: 15px; color: var(--ink); margin: 6px 0; cursor: pointer; }
+  .check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--gold); }
+  .go { display: block; width: 100%; font: inherit; font-size: 19px; font-weight: 600; padding: 16px; border: none; border-radius: 14px; background: var(--gold); color: #fff; cursor: pointer; margin-top: 18px; }
+  .go:disabled { opacity: .6; cursor: default; }
+  .err { color: #B3261E; font-size: 14px; min-height: 20px; margin-top: 10px; }
+  .notice { background: var(--cream); border: 1px solid var(--line); border-radius: 14px; padding: 16px; margin-top: 16px; text-align: center; color: var(--muted); }
+  .thanks { background: #F3F8EC; border: 1px solid #CFE3B8; color: #2F5A12; border-radius: 14px; padding: 18px; margin: 18px 0 0; text-align: center; font-size: 17px; line-height: 1.5; }
+  .back { background: none; border: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; margin: 6px 0 14px; }
+  .sharebar { margin: 0 0 14px; } .sharemenu { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .sharemenu a { text-decoration: none; display: inline-block; }
+  [hidden] { display: none !important; }
+  .foot { text-align: center; color: #888; font-size: 13px; padding: 4px 20px 26px; }
+  .loading { text-align: center; color: var(--muted); padding: 60px 20px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="header"><div class="logo">Kingdom Insights <span>Ministries</span></div></div>
+  <main id="app"><div class="loading">Loading…</div></main>
+  <div class="foot">Secure checkout by Stripe. Apple Pay and Google Pay available where supported. Gifts go directly to Kingdom Insights Ministries.</div>
+</div>
+<script>
+(function () {
+  var API = "https://sermoncraftpro.com";
+  var app = document.getElementById("app");
+  var qs = new URLSearchParams(location.search);
+  var DEFAULT_SLUG = "a-home-for-kim-church-3091";
+  var slug = String(qs.get("slug") || DEFAULT_SLUG || "").toLowerCase();
+  var thanks = qs.get("thanks") === "1";
+
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function money(c) { var d = Number(c) / 100; return "$" + d.toLocaleString("en-US", { minimumFractionDigits: d % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function fail(msg) { app.textContent = ""; var n = el("div", "notice", msg); n.style.marginTop = "40px"; app.appendChild(n); }
+
+  if (!slug) { fail("This campaign link is missing its name. Please use the link you were given."); return; }
+
+  fetch(API + "/api/campaign-public?slug=" + encodeURIComponent(slug))
+    .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+    .then(function (x) { if (!x.ok) throw new Error(x.j && x.j.error || "not found"); draw(x.j); })
+    .catch(function () { fail("We could not load this campaign. Please check the link and try again."); });
+
+  function draw(c) {
+    document.title = c.title + " — Kingdom Insights Ministries";
+    app.textContent = "";
+    var amt = 0, item = "", chk = null;
+
+    if (thanks) app.appendChild(el("div", "thanks", "Thank you! Your gift was received and a receipt is on its way to your email."));
+    if (c.imageUrl) {
+      var im = el("img", "hero"); im.alt = ""; im.src = c.imageUrl; im.onerror = function () { im.style.display = "none"; }; app.appendChild(im);
+    }
+    app.appendChild(el("h1", "", c.title));
+    var sbar = el("div", "sharebar"); var sbtn = el("button", "chip", "Share this campaign"); sbtn.type = "button"; sbar.appendChild(sbtn);
+    var smenu = el("div", "sharemenu"); smenu.hidden = true; sbar.appendChild(smenu);
+    (function () {
+      var u = "https://kim.church/generosity/home", t = c.title + " | Kingdom Insights Ministries", tx = "Help us keep our doors open. " + u;
+      function link(label, href) { var l = el("a", "chip", label); l.href = href; l.target = "_blank"; l.rel = "noopener"; smenu.appendChild(l); }
+      link("Facebook", "https://www.facebook.com/sharer/sharer.php?u=" + encodeURIComponent(u));
+      link("WhatsApp", "https://wa.me/?text=" + encodeURIComponent(t + " " + u));
+      link("X", "https://twitter.com/intent/tweet?text=" + encodeURIComponent(t) + "&url=" + encodeURIComponent(u));
+      link("Email", "mailto:?subject=" + encodeURIComponent(t) + "&body=" + encodeURIComponent(tx));
+      var cp = el("button", "chip", "Copy link"); cp.type = "button"; smenu.appendChild(cp);
+      cp.onclick = function () { var done = function () { cp.textContent = "Link copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, done); else done(); };
+      sbtn.onclick = function () {
+        if (navigator.share) { navigator.share({ title: t, text: "Help us keep our doors open.", url: u }).catch(function () {}); return; }
+        smenu.hidden = !smenu.hidden;
+      };
+    })();
+    app.appendChild(sbar);
+
+    var card = el("div", "card");
+    card.appendChild(el("div", "raised", money(c.raisedCents)));
+    card.appendChild(el("div", "of", "raised of " + money(c.goalCents) + " goal"));
+    var bar = el("div", "bar"); var fill = el("i"); bar.appendChild(fill); card.appendChild(bar);
+    var pct = c.goalCents > 0 ? Math.min(100, Math.round(c.raisedCents / c.goalCents * 100)) : 0;
+    setTimeout(function () { fill.style.width = pct + "%"; }, 60);
+    var meta = el("div", "meta");
+    meta.appendChild(el("span", "", pct + "% funded"));
+    meta.appendChild(el("span", "", c.supporters + (c.supporters === 1 ? " supporter" : " supporters")));
+    if (c.endsOn && !c.ended) {
+      var left = Math.max(0, Math.ceil((new Date(c.endsOn + "T23:59:59-06:00").getTime() - Date.now()) / 86400000));
+      meta.appendChild(el("span", "", left + (left === 1 ? " day left" : " days left")));
+    }
+    card.appendChild(meta); app.appendChild(card);
+
+    if (c.story) {
+      var st = el("div", "story");
+      String(c.story).split(/\n{2,}/).forEach(function (t) { if (t.trim()) st.appendChild(el("p", "", t.trim())); });
+      app.appendChild(st);
+    }
+
+    if (c.ended || !c.enabled) {
+      app.appendChild(el("div", "notice", c.ended ? "This campaign has ended. Thank you to everyone who gave." : "This campaign is not accepting gifts yet."));
+      return;
+    }
+
+    var form = el("form"); form.noValidate = true; app.appendChild(form);
+
+    if (c.items && c.items.length) {
+      form.appendChild(el("div", "section-label", "Where should your gift go?"));
+      var list = el("div", "items");
+      var btns = [];
+      function mkItem(id, name, extra) {
+        var b = el("button", "chip item"); b.type = "button"; b.setAttribute("aria-pressed", id === item ? "true" : "false");
+        b.appendChild(el("span", "", name)); if (extra) b.appendChild(el("span", "", extra));
+        b.onclick = function () { item = id; btns.forEach(function (x) { x.b.setAttribute("aria-pressed", x.id === item ? "true" : "false"); }); };
+        btns.push({ id: id, b: b }); list.appendChild(b);
+      }
+      mkItem("", "Wherever it is needed most", "");
+      c.items.forEach(function (it) { mkItem(it.id, it.name, money(it.raisedCents) + (it.goalCents ? " of " + money(it.goalCents) : "")); });
+      form.appendChild(list);
+    }
+
+    form.appendChild(el("div", "section-label", "Choose an amount"));
+    var chips = el("div", "chips"), cbtns = [];
+    var custom = el("input", "field"); custom.type = "number"; custom.min = "1"; custom.max = "10000"; custom.step = "1"; custom.inputMode = "decimal"; custom.placeholder = "Other amount";
+    [25, 50, 100, 250].forEach(function (v) {
+      var b = el("button", "chip", "$" + v); b.type = "button"; b.setAttribute("aria-pressed", v === amt ? "true" : "false");
+      b.onclick = function () { amt = v; custom.value = ""; mark(); label(); };
+      cbtns.push({ v: v, b: b }); chips.appendChild(b);
+    });
+    function mark() { cbtns.forEach(function (x) { x.b.setAttribute("aria-pressed", x.v === amt && !custom.value ? "true" : "false"); }); }
+    form.appendChild(chips);
+    var cw = el("div", "custom"); cw.appendChild(el("span", "dollar", "$")); cw.appendChild(custom); form.appendChild(cw);
+    custom.oninput = function () { amt = Number(custom.value) || 0; mark(); label(); };
+
+    form.appendChild(el("div", "section-label", "Your details"));
+    var name = el("input", "field"); name.placeholder = "Your name"; name.autocomplete = "name"; form.appendChild(name);
+    var email = el("input", "field"); email.type = "email"; email.placeholder = "Email for your receipt"; email.autocomplete = "email"; form.appendChild(email);
+
+    function mkCheck(text) { var l = el("label", "check"); var i = el("input"); i.type = "checkbox"; l.appendChild(i); l.appendChild(el("span", "", text)); form.appendChild(l); i.addEventListener("change", label); return i; }
+    var monthly = mkCheck("Make this a monthly gift");
+    var cover = mkCheck("I will cover the card fee so 100% of my gift reaches KIM");
+
+    var go = el("button", "go"); go.type = "submit"; form.appendChild(go);
+    var err = el("div", "err"); form.appendChild(err);
+    function label() { go.textContent = amt >= 1 ? "Give $" + (amt % 1 ? amt.toFixed(2) : amt.toLocaleString("en-US")) + (monthly.checked ? " every month" : "") : "Give"; }
+    label();
+
+    var co = el("div"); co.id = "co"; co.hidden = true; app.appendChild(co);
+    var back = el("button", "back", "← Change my gift"); back.type = "button"; back.hidden = true; app.appendChild(back);
+    back.onclick = function () { if (chk) { try { chk.destroy(); } catch (e) {} chk = null; } co.hidden = true; back.hidden = true; form.hidden = false; go.disabled = false; label(); };
+
+    function pay(j) {
+      try {
+        var stripe = window.Stripe(j.publishableKey, { stripeAccount: j.account });
+        stripe.initEmbeddedCheckout({
+          fetchClientSecret: function () { return Promise.resolve(j.clientSecret); },
+          onComplete: function () {
+            if (chk) { try { chk.destroy(); } catch (e) {} chk = null; }
+            co.hidden = true; back.hidden = true;
+            var t = el("div", "thanks", "Thank you! Your gift was received and a receipt is on its way to your email."); app.insertBefore(t, app.firstChild); window.scrollTo(0, 0);
+            fetch(API + "/api/campaign-public?slug=" + encodeURIComponent(slug)).then(function (r) { return r.json(); }).then(function (u) { if (u && u.raisedCents != null) { var rs = app.querySelector(".raised"); if (rs) rs.textContent = money(u.raisedCents); } }).catch(function () {});
+          }
+        }).then(function (c2) { chk = c2; form.hidden = true; co.hidden = false; back.hidden = false; c2.mount("#co"); })
+          .catch(function () { err.textContent = "Could not open secure checkout. Please try again."; go.disabled = false; label(); });
+      } catch (e) { err.textContent = "Could not open secure checkout. Please try again."; go.disabled = false; label(); }
+    }
+
+    form.onsubmit = function (e) {
+      e.preventDefault(); err.textContent = "";
+      var em = email.value.trim();
+      if (!(amt >= 1 && amt <= 10000)) { err.textContent = "Enter an amount between $1 and $10,000."; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { err.textContent = "Enter your email so we can send your receipt."; return; }
+      go.disabled = true; go.textContent = "One moment...";
+      fetch(API + "/api/campaign-give", { method: "POST", headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({ slug: slug, item: item, amount: amt, email: em, name: name.value, coverFee: cover.checked, monthly: monthly.checked, returnPath: location.pathname }) })
+        .then(function (r) { return r.json().then(function (j) { return { ok: r.ok, j: j }; }); })
+        .then(function (x) { if (!(x.ok && x.j.clientSecret)) throw new Error(x.j && x.j.error || "Could not start your gift."); pay(x.j); })
+        .catch(function (e2) { err.textContent = e2.message || "Something went wrong. Please try again."; go.disabled = false; label(); });
+    };
+  }
+})();
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>
