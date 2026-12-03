@@ -38,9 +38,15 @@ async function fetchAll(build) {
 }
 async function pledgedFor(db, id) {
   try {
-    const rows = await fetchAll(() => db.from('kim_pledges').select('amount_cents').eq('campaign_id', id).in('status', ['open', 'reminded']));
-    return { pledged: rows.reduce((s, r) => s + (r.amount_cents || 0), 0), pledgeCount: rows.length };
-  } catch (e) { return { pledged: 0, pledgeCount: 0 }; }
+    const rows = await fetchAll(() => db.from('kim_pledges').select('amount_cents,status,stripe_payment_intent').eq('campaign_id', id).in('status', ['open', 'reminded', 'failed', 'fulfilled']));
+    let pledged = 0, honored = 0, charged = 0, total = 0, n = 0;
+    for (const r of rows) {
+      const a = r.amount_cents || 0; total += a;
+      if (r.status === 'fulfilled') { honored += a; if (r.stripe_payment_intent) charged += a; }
+      else if (r.status === 'open' || r.status === 'reminded') { pledged += a; n++; }
+    }
+    return { pledged, pledgeCount: n, honored, charged, total };
+  } catch (e) { return { pledged: 0, pledgeCount: 0, honored: 0, charged: 0, total: 0 }; }
 }
 const addDays = (ymd, n) => { const d = new Date(ymd + 'T12:00:00Z'); d.setUTCDate(d.getUTCDate() + n); return d.toISOString().slice(0, 10); };
 const fmtDate = ymd => new Date(ymd + 'T12:00:00Z').toLocaleDateString('en-US', { timeZone: 'UTC', month: 'long', day: 'numeric', year: 'numeric' });
@@ -54,12 +60,12 @@ async function totalsFor(db, id) {
     if (r.campaign_item) byItem[r.campaign_item] = (byItem[r.campaign_item] || 0) + c;
   }
   const pl = await pledgedFor(db, id);
-  return { raised, supporters: who.size, byItem, pledged: pl.pledged, pledgeCount: pl.pledgeCount };
+  return { raised, supporters: who.size, byItem, pledged: pl.pledged, pledgeCount: pl.pledgeCount, pledgeHonored: pl.honored, pledgeCharged: pl.charged, pledgeTotal: pl.total };
 }
 function shape(c, t) {
   const ended = c.status === 'closed' || !!(c.ends_on && todayCentral() > c.ends_on);
   return {
-    id: c.id, slug: c.slug, title: c.title, story: c.story, goalCents: c.goal_cents, raisedCents: t.raised, supporters: t.supporters, pledgedCents: t.pledged || 0, pledgeCount: t.pledgeCount || 0,
+    id: c.id, slug: c.slug, title: c.title, story: c.story, goalCents: c.goal_cents, raisedCents: t.raised, supporters: t.supporters, pledgedCents: t.pledged || 0, pledgeCount: t.pledgeCount || 0, honoredCents: t.pledgeHonored || 0, pledgeTotalCents: t.pledgeTotal || 0, directCents: Math.max(0, (t.raised || 0) - (t.pledgeCharged || 0)),
     imageUrl: c.image_url || '', endsOn: c.ends_on || '', ended, status: c.status, enabled: c.status === 'active' && !ended,
     items: (c.items || []).map(i => ({ id: i.id, name: i.name, goalCents: i.goal_cents || 0, raisedCents: t.byItem[i.id] || 0 }))
   };
