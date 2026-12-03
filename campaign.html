@@ -145,8 +145,9 @@
     }
     card.appendChild(meta);
     if (c.pledgeTotalCents > 0) {
-      var dl = el("div", "of", "Direct giving " + money(c.directCents) + " of " + money(c.goalCents) + " goal"); dl.style.marginTop = "8px"; card.appendChild(dl);
-      card.appendChild(el("div", "of", "Pledges honored " + money(c.honoredCents) + " of " + money(c.pledgeTotalCents) + " pledged"));
+      var tb = el("div", "of"); tb.style.cssText = "display:grid;grid-template-columns:max-content 1fr;column-gap:14px;row-gap:2px;margin-top:10px;";
+      [["Direct giving", money(c.directCents) + " of " + money(c.goalCents) + " goal"], ["Pledges honored", money(c.honoredCents) + " of " + money(c.pledgeTotalCents) + " pledged"]].forEach(function (r) { tb.appendChild(el("span", "", r[0])); tb.appendChild(el("span", "", r[1])); });
+      card.appendChild(tb);
     }
     app.appendChild(card);
 
