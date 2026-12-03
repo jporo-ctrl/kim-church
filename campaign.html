@@ -118,6 +118,21 @@
     if (app.parentNode) app.parentNode.classList.add("wide");
   }
 
+  // Saves what a visitor has typed, once a full email is in, so KIM can follow up if they do not finish.
+  function watchLead(kind, get, formEl) {
+    var timer = null, last = "";
+    function send() {
+      var v = get(), em = String(v.email || "").trim();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) return;
+      var s = JSON.stringify({ action: "lead", slug: slug, kind: kind, name: String(v.name || "").trim(), email: em, phone: String(v.phone || "").trim(), amount: Number(v.amount) || 0, item: v.item || "" });
+      if (s === last) return; last = s;
+      try { fetch("/api/fund", { method: "POST", headers: { "Content-Type": "application/json" }, body: s, keepalive: true }).catch(function () {}); } catch (e) {}
+    }
+    function soon() { clearTimeout(timer); timer = setTimeout(send, 1200); }
+    ["input", "change", "click"].forEach(function (ev) { formEl.addEventListener(ev, soon); });
+    window.addEventListener("pagehide", send);
+  }
+
   function showThanks() {
     var old = app.querySelector(".thanks"); if (old) old.remove();
     var t = el("div", "thanks", "Thank you! Your gift was received and a receipt is on its way to your email.");
@@ -216,6 +231,8 @@
     var name = el("input", "field"); name.placeholder = "Your name"; name.autocomplete = "name"; form.appendChild(name);
     var email = el("input", "field"); email.type = "email"; email.placeholder = "Email for your receipt"; email.autocomplete = "email"; form.appendChild(email);
     var phone = el("input", "field"); phone.type = "tel"; phone.placeholder = "Phone (optional)"; phone.autocomplete = "tel"; form.appendChild(phone);
+    var gNote = el("div", "of", "We save what you type so we can help if you don't finish."); gNote.style.fontSize = "13px"; gNote.style.marginBottom = "6px"; form.appendChild(gNote);
+    watchLead("give", function () { return { name: name.value, email: email.value, phone: phone.value, amount: amt, item: item }; }, form);
 
     var mkCheck = function (text) { var l = el("label", "check"); var i = el("input"); i.type = "checkbox"; l.appendChild(i); l.appendChild(el("span", "", text)); form.appendChild(l); i.addEventListener("change", label); return i; };
     var monthly = mkCheck("Make this a monthly gift (charged automatically each month, cancel anytime)");
@@ -260,6 +277,8 @@
     var pPhone = el("input", "field"); pPhone.type = "tel"; pPhone.autocomplete = "tel"; pForm.appendChild(pPhone);
     pLab("Note (optional)", false);
     var pNote = el("input", "field"); pNote.maxLength = 500; pForm.appendChild(pNote);
+    var pSaveNote = el("div", "of", "We save what you type so we can help if you don't finish."); pSaveNote.style.fontSize = "13px"; pForm.appendChild(pSaveNote);
+    watchLead("pledge", function () { return { name: pName.value, email: pEmail.value, phone: pPhone.value, amount: pAmt.value, item: pItem ? pItem.value : "" }; }, pForm);
     pLab("How would you like to give on that day?", true);
     var mAuto = el("input"); mAuto.type = "radio"; mAuto.name = "pmethod"; mAuto.checked = true;
     var mRem = el("input"); mRem.type = "radio"; mRem.name = "pmethod";
