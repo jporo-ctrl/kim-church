@@ -57,6 +57,12 @@
       <div class="row" style="margin-top:8px"><button class="btn gold" id="save">Save campaign</button><button class="btn" id="cancel">Cancel</button><span class="ok" id="fOk"></span></div>
     </div>
 
+    <div class="box" id="pledgesBox" hidden>
+      <div class="row"><h2 style="margin:0;flex:1" id="pledgesTitle">Pledges</h2><button class="btn" id="pCsv">Download CSV</button><button class="btn" id="pledgesClose">Close</button></div>
+      <div class="small" id="pledgesSum" style="margin:6px 0"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Due</th><th>Name</th><th>Email</th><th>Phone</th><th>Amount</th><th>Option</th><th>How</th><th>Status</th><th></th></tr></thead><tbody id="pledgesBody"></tbody></table></div>
+    </div>
+
     <div class="box" id="giftsBox" hidden>
       <div class="row"><h2 style="margin:0;flex:1" id="giftsTitle">Gifts</h2><button class="btn" id="csv">Download CSV</button><button class="btn" id="giftsClose">Close</button></div>
       <div class="small" id="giftsSum" style="margin:6px 0"></div>
@@ -99,6 +105,7 @@
       var b = function (t, f) { var x = el("button", "btn", t); x.type = "button"; x.onclick = f; r.appendChild(x); };
       b("Edit", function () { openForm(c); });
       b("Gifts", function () { openGifts(c); });
+      b("Pledges", function () { openPledges(c); });
       b("Copy link", function () { if (navigator.clipboard) navigator.clipboard.writeText(link); });
       if (c.status === "active") b("Pause", function () { setStatus(c, "paused"); });
       if (c.status === "paused") b("Resume", function () { setStatus(c, "active"); });
@@ -116,7 +123,7 @@
     x.type = "button"; x.onclick = function () { row.remove(); }; row.appendChild(n); row.appendChild(g); row.appendChild(x); $("fItems").appendChild(row);
   }
   function openForm(c) {
-    editing = c || null; imageUrl = c ? c.imageUrl : ""; $("formBox").hidden = false; $("giftsBox").hidden = true;
+    editing = c || null; imageUrl = c ? c.imageUrl : ""; $("formBox").hidden = false; $("giftsBox").hidden = true; $("pledgesBox").hidden = true;
     $("formTitle").textContent = c ? "Edit campaign" : "New campaign";
     $("fTitle").value = c ? c.title : ""; $("fStory").value = c ? c.story : ""; $("fGoal").value = c ? c.goalCents / 100 : ""; $("fEnds").value = c ? c.endsOn : "";
     $("fItems").textContent = ""; (c ? c.items : []).forEach(itemRow); $("fErr").textContent = ""; $("fOk").textContent = ""; $("fPhotoMsg").textContent = "";
@@ -156,7 +163,7 @@
 
   var giftRows = [], giftName = "";
   function openGifts(c) {
-    giftName = c.slug; $("giftsBox").hidden = false; $("formBox").hidden = true; $("giftsTitle").textContent = "Gifts: " + c.title; $("giftsBody").textContent = "";
+    giftName = c.slug; $("giftsBox").hidden = false; $("formBox").hidden = true; $("pledgesBox").hidden = true; $("giftsTitle").textContent = "Gifts: " + c.title; $("giftsBody").textContent = "";
     call("admin_gifts", { id: c.id }, "GET").then(function (j) {
       giftRows = j.gifts; var done = giftRows.filter(function (g) { return g.status === "completed"; });
       var tot = done.reduce(function (s, g) { return s + Number(g.amount); }, 0);
@@ -169,6 +176,47 @@
       });
     }).catch(function (e) { $("giftsSum").textContent = e.message; });
   }
+  var pledgeRows = [], pledgeCamp = null;
+  function openPledges(c) {
+    pledgeCamp = c; $("pledgesBox").hidden = false; $("giftsBox").hidden = true; $("formBox").hidden = true;
+    $("pledgesTitle").textContent = "Pledges: " + c.title; $("pledgesBody").textContent = ""; $("pledgesSum").textContent = "Loading...";
+    call("admin_pledges", { id: c.id }, "GET").then(function (j) { pledgeRows = j.pledges; drawPledges(); }).catch(function (e) { $("pledgesSum").textContent = e.message; });
+  }
+  function pStatus(p) {
+    if (p.status === "fulfilled") return p.charged ? "Charged" : "Marked paid";
+    if (p.status === "failed") return "Failed: " + (p.charge_error || "charge did not go through");
+    if (p.status === "reminded") return "Reminder sent";
+    if (p.status === "open") return p.auto ? "Will charge on due date" : "Will email reminder";
+    return "Cancelled";
+  }
+  function drawPledges() {
+    var names = {}; pledgeCamp.items.forEach(function (i) { names[i.id] = i.name; });
+    var wait = pledgeRows.filter(function (p) { return p.status === "open" || p.status === "reminded"; }), done = pledgeRows.filter(function (p) { return p.status === "fulfilled"; });
+    var sum = function (a) { return a.reduce(function (s, p) { return s + p.amount_cents; }, 0); };
+    $("pledgesSum").textContent = wait.length + " waiting (" + money(sum(wait)) + "), " + done.length + " paid (" + money(sum(done)) + "). Automatic ones are charged at about 9am Central on the due date. Reminder ones get an email that morning; mark them paid yourself when the gift arrives.";
+    var body = $("pledgesBody"); body.textContent = "";
+    pledgeRows.forEach(function (p) {
+      var tr = el("tr");
+      [p.due_on, p.full_name, p.email, p.phone, money(p.amount_cents), names[p.campaign_item] || "", p.auto ? "Auto-charge" : "Reminder", pStatus(p)].forEach(function (v) { tr.appendChild(el("td", "", v)); });
+      var td = el("td");
+      var act = function (t, f) { var x = el("button", "btn", t); x.type = "button"; x.onclick = f; td.appendChild(x); };
+      if (p.status === "open" || p.status === "reminded" || p.status === "failed") {
+        if (p.status === "failed" && p.auto) act("Retry", function () { if (confirm("Charge " + p.full_name + " again on the next daily run?")) setPledge(p, "open"); });
+        act("Mark paid", function () { setPledge(p, "fulfilled"); });
+        act("Cancel", function () { if (confirm("Cancel this pledge? Nothing will be charged.")) setPledge(p, "cancelled"); });
+      } else if (p.status === "cancelled") act("Reopen", function () { if (confirm("Reopen? " + (p.auto ? "The saved payment method will be charged on the next daily run if the date has passed." : "A reminder will be emailed on the due date."))) setPledge(p, "open"); });
+      tr.appendChild(td); body.appendChild(tr);
+    });
+  }
+  function setPledge(p, s) { call("admin_pledge_status", { id: p.id, status: s }).then(function () { openPledges(pledgeCamp); }).catch(function (e) { alert(e.message); }); }
+  $("pledgesClose").onclick = function () { $("pledgesBox").hidden = true; };
+  $("pCsv").onclick = function () {
+    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var lines = [["Due", "Name", "Email", "Phone", "Amount", "Option", "How", "Status", "Note", "Created"].map(q).join(",")];
+    var names = {}; pledgeCamp.items.forEach(function (i) { names[i.id] = i.name; });
+    pledgeRows.forEach(function (p) { lines.push([p.due_on, p.full_name, p.email, p.phone, p.amount_cents / 100, names[p.campaign_item] || "", p.auto ? "Auto-charge" : "Reminder", pStatus(p), p.note, p.created_at].map(q).join(",")); });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "kim-pledges-" + pledgeCamp.slug + ".csv"; a.click();
+  };
   $("giftsClose").onclick = function () { $("giftsBox").hidden = true; };
   $("csv").onclick = function () {
     var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };

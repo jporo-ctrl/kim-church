@@ -21,6 +21,7 @@
     }
   ],
   "crons": [
+    { "path": "/api/fund?action=pledge_cron", "schedule": "0 15 * * *" },
     {
       "path": "/api/admin?action=statements-cron",
       "schedule": "0 15 10 1 *"

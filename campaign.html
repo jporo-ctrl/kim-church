@@ -143,7 +143,9 @@
       var left = Math.max(0, Math.ceil((new Date(c.endsOn + "T23:59:59-06:00").getTime() - Date.now()) / 86400000));
       meta.appendChild(el("span", "", left + (left === 1 ? " day left" : " days left")));
     }
-    card.appendChild(meta); app.appendChild(card);
+    card.appendChild(meta);
+    if (c.pledgedCents > 0) { var pl = el("div", "of", money(c.pledgedCents) + " pledged, not yet received"); pl.style.marginTop = "8px"; card.appendChild(pl); }
+    app.appendChild(card);
 
     if (c.story) {
       var st = el("div", "story");
@@ -205,6 +207,80 @@
     var payErr = el("div", "err"); payBox.appendChild(payErr);
     var back = el("button", "back", "← Change my gift"); back.type = "button"; payBox.appendChild(back);
     back.onclick = function () { if (pay && pay.pe) { try { pay.pe.destroy(); } catch (e) {} } pay = null; peMount.textContent = ""; payBox.hidden = true; form.hidden = false; go.disabled = false; label(); };
+
+    // ---- pledge: a promise to give on a chosen date ----
+    var pledgeWrap = el("div"); pledgeWrap.style.marginTop = "22px"; app.appendChild(pledgeWrap);
+    var pToggle = el("button", "back", "Prefer to give later? Make a pledge"); pToggle.type = "button"; pledgeWrap.appendChild(pToggle);
+    var pForm = el("form"); pForm.noValidate = true; pForm.hidden = true; pledgeWrap.appendChild(pForm);
+    pToggle.onclick = function () { pForm.hidden = !pForm.hidden; };
+    pForm.appendChild(el("div", "of", "A pledge is a promise to give on a date you choose. Nothing is charged today."));
+    function pLab(t, req) { var d = el("div", "of", t); d.style.margin = "12px 0 4px"; if (req) { var s = el("span", "", " *"); s.style.color = "#B3261E"; s.style.fontWeight = "700"; d.appendChild(s); } pForm.appendChild(d); }
+    pLab("Pledge amount ($)", true);
+    var pAmt = el("input", "field"); pAmt.type = "number"; pAmt.min = "1"; pAmt.max = "50000"; pAmt.step = "1"; pAmt.inputMode = "decimal"; pForm.appendChild(pAmt);
+    var pItem = null;
+    if (c.items && c.items.length) {
+      pLab("Where should it go?", false);
+      pItem = el("select", "field"); var o0 = el("option", "", "Wherever it is needed most"); o0.value = ""; pItem.appendChild(o0);
+      c.items.forEach(function (it) { var o = el("option", "", it.name); o.value = it.id; pItem.appendChild(o); });
+      pForm.appendChild(pItem);
+    }
+    pLab("Date you plan to give", true);
+    var ymd = function (d) { return d.getFullYear() + "-" + String(d.getMonth() + 1).padStart(2, "0") + "-" + String(d.getDate()).padStart(2, "0"); };
+    var pDue = el("input", "field"); pDue.type = "date"; var mn = new Date(); mn.setDate(mn.getDate() + 1); pDue.min = ymd(mn); var mx = new Date(); mx.setDate(mx.getDate() + 390); pDue.max = ymd(mx); pForm.appendChild(pDue);
+    pLab("Your name", true);
+    var pName = el("input", "field"); pName.autocomplete = "name"; pForm.appendChild(pName);
+    pLab("Email", true);
+    var pEmail = el("input", "field"); pEmail.type = "email"; pEmail.autocomplete = "email"; pForm.appendChild(pEmail);
+    pLab("Phone", true);
+    var pPhone = el("input", "field"); pPhone.type = "tel"; pPhone.autocomplete = "tel"; pForm.appendChild(pPhone);
+    pLab("Note (optional)", false);
+    var pNote = el("input", "field"); pNote.maxLength = 500; pForm.appendChild(pNote);
+    pLab("How would you like to give on that day?", true);
+    var mAuto = el("input"); mAuto.type = "radio"; mAuto.name = "pmethod"; mAuto.checked = true;
+    var mRem = el("input"); mRem.type = "radio"; mRem.name = "pmethod";
+    function pRadio(inp, text) { var l = el("label", "", ""); l.style.display = "block"; l.style.margin = "6px 0"; l.style.lineHeight = "1.5"; inp.style.marginRight = "8px"; l.appendChild(inp); l.appendChild(document.createTextNode(text)); pForm.appendChild(l); }
+    pRadio(mAuto, "Charge it automatically (card or bank account). You save it now, we charge it that morning.");
+    pRadio(mRem, "Remind me by email. I will give any way I like on that day, including crypto.");
+    var pAuth = el("div", "of"); pAuth.style.margin = "10px 0"; pForm.appendChild(pAuth);
+    function pAuthText() {
+      pAuth.textContent = mAuto.checked ? "By continuing you authorize Kingdom Insights Ministries to charge " + (pAmt.value ? "$" + pAmt.value : "this amount") + " to the payment method you save on the date above. You can cancel any time before then by writing to jporo@kim.church." : "We will email you a reminder with a link to give on that day.";
+    }
+    pAmt.oninput = pAuthText; mAuto.onchange = pAuthText; mRem.onchange = pAuthText; pAuthText();
+    var pBox = el("div"); pBox.hidden = true; pForm.appendChild(pBox);
+    var pMount = el("div"); pMount.id = "kim-pledge-pay"; pBox.appendChild(pMount);
+    var pSave = el("button", "go", "Save payment method & record my pledge"); pSave.type = "button"; pBox.appendChild(pSave);
+    var pGo = el("button", "go", "Continue"); pGo.type = "submit"; pForm.appendChild(pGo);
+    pForm.appendChild(el("div", "of", "* required"));
+    var pErr = el("div", "err"); pForm.appendChild(pErr);
+    function pDone() { pForm.hidden = true; pToggle.hidden = true; pledgeWrap.appendChild(el("div", "thanks", "Thank you! Your pledge is recorded and a confirmation is on its way to your email.")); }
+    pForm.onsubmit = function (e) {
+      e.preventDefault(); pErr.textContent = "";
+      var pa = Number(pAmt.value) || 0, em = pEmail.value.trim(), digits = pPhone.value.replace(/\D/g, "");
+      if (!(pa >= 1 && pa <= 50000)) { pErr.textContent = "Enter a pledge between $1 and $50,000."; return; }
+      if (!pDue.value) { pErr.textContent = "Choose the date you plan to give."; return; }
+      if (pName.value.trim().length < 2) { pErr.textContent = "Please enter your name."; return; }
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(em)) { pErr.textContent = "Enter your email so we can confirm your pledge."; return; }
+      if (digits.length < 10) { pErr.textContent = "Please enter a phone number we can reach you at."; return; }
+      pGo.disabled = true; pGo.textContent = "One moment...";
+      var body = { action: "pledge", slug: slug, item: pItem ? pItem.value : "", amount: pa, dueOn: pDue.value, name: pName.value, email: em, phone: pPhone.value, note: pNote.value, method: mAuto.checked ? "auto" : "remind" };
+      Promise.all([api(body), mAuto.checked ? getKey() : Promise.resolve("")]).then(function (x) {
+        if (x[0].done) { pDone(); return; }
+        if (!x[1]) throw new Error("Payments are not available right now.");
+        var st = window.Stripe(x[1]);
+        var els = st.elements({ clientSecret: x[0].clientSecret, appearance: { theme: "stripe", variables: { colorPrimary: "#C8922A", fontFamily: "Optima, Marcellus, Candara, sans-serif" } } });
+        els.create("payment").mount("#kim-pledge-pay");
+        pBox.hidden = false; pGo.hidden = true;
+        [pAmt, pDue, pName, pEmail, pPhone, pNote, mAuto, mRem].forEach(function (f) { f.disabled = true; });
+        pSave.disabled = false;
+        pSave.onclick = function () {
+          pSave.disabled = true; pErr.textContent = "";
+          st.confirmSetup({ elements: els, confirmParams: { return_url: location.origin + location.pathname }, redirect: "if_required" }).then(function (r) {
+            if (r.error) { pErr.textContent = r.error.message || "We could not save that payment method."; pSave.disabled = false; return; }
+            api({ action: "pledge_confirm", setupIntentId: r.setupIntent.id }).then(pDone).catch(function (e3) { pErr.textContent = e3.message; pSave.disabled = false; });
+          });
+        };
+      }).catch(function (e2) { pErr.textContent = e2.message || "Something went wrong. Please try again."; pGo.disabled = false; pGo.textContent = "Continue"; });
+    };
 
     function openPay(clientSecret, key) {
       var stripe = window.Stripe(key);
