@@ -124,7 +124,7 @@
       var cp = el("button", "chip", "Copy link"); cp.type = "button"; smenu.appendChild(cp);
       cp.onclick = function () { var done = function () { cp.textContent = "Link copied"; }; if (navigator.clipboard) navigator.clipboard.writeText(u).then(done, done); else done(); };
       sbtn.onclick = function () {
-        if (navigator.share) { navigator.share({ title: t, text: "Help us keep our doors open.", url: u }).catch(function () {}); return; }
+        if (navigator.share && window.matchMedia && window.matchMedia("(pointer: coarse)").matches) { navigator.share({ title: t, text: "Help us keep our doors open.", url: u }).catch(function () { smenu.hidden = false; }); return; }
         smenu.hidden = !smenu.hidden;
       };
     })();
