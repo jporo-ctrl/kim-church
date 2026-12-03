@@ -23,7 +23,8 @@ async function handler(req, res) {
           const meta = (inv.parent && inv.parent.subscription_details && inv.parent.subscription_details.metadata) || (inv.subscription_details && inv.subscription_details.metadata) || {};
           await supabase.from('kim_givers').insert({
             full_name: meta.full_name || inv.customer_name || '', email: (meta.email || inv.customer_email || '').trim(),
-            phone: meta.phone || null, amount: inv.amount_paid / 100, frequency: meta.frequency || 'recurring', tier: meta.tier || null,
+            phone: meta.phone || null, amount: meta.gift_cents ? Number(meta.gift_cents) / 100 : inv.amount_paid / 100, frequency: meta.frequency || 'recurring', tier: meta.tier || null,
+            ...(meta.campaign_id ? { campaign_id: meta.campaign_id, campaign_item: meta.campaign_item || null, receipt_sent: true } : {}),
             stripe_payment_intent: inv.id, status: 'completed', created_at: new Date(inv.created * 1000).toISOString()
           });
         }
