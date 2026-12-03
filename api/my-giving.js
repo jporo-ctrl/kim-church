@@ -15,7 +15,12 @@ module.exports = async function handler(req, res) {
       const { count } = await supabase.from('kim_giving_tokens').select('*', { count: 'exact', head: true }).eq('email', e).gte('created_at', since);
       if ((count || 0) < 3) {
         const { data: found } = await supabase.from('kim_givers').select('id').ilike('email', likeSafe(e)).limit(1);
-        if (found && found.length) {
+        let known = !!(found && found.length);
+        if (!known) {
+          const { data: pf } = await supabase.from('kim_pledges').select('id').ilike('email', likeSafe(e)).neq('status', 'pending').limit(1);
+          known = !!(pf && pf.length);
+        }
+        if (known) {
           const raw = crypto.randomBytes(32).toString('hex');
           await supabase.from('kim_giving_tokens').insert({ token_hash: sha(raw), email: e, expires_at: new Date(Date.now() + 60 * 60 * 1000).toISOString() });
           const base = process.env.VERCEL_ENV === 'production' ? 'https://kim.church' : 'https://' + req.headers.host;
@@ -24,8 +29,8 @@ module.exports = async function handler(req, res) {
             method: 'POST',
             headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, 'Content-Type': 'application/json' },
             body: JSON.stringify({
-              from: 'Kingdom Insights Ministries <give@kim.church>', to: [e], subject: 'Your KIM giving history',
-              html: `<p>Click below to view your giving history and statement. This link works for 1 hour.</p><p><a href="${link}">View my giving</a></p><p>If you didn't request this, you can ignore this email.</p><p>Kingdom Insights Ministries</p>`
+              from: 'KIM Church <give@kim.church>', to: [e], subject: 'Your KIM giving history',
+              html: `<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;color:#1A1613;background:#fff;"><div style="padding:24px;text-align:center;background:#1A1613;border-bottom:3px solid #C8922A;margin-bottom:32px;"><img src="https://kim.church/kim-logo.png" alt="KIM Church" style="height:60px;"></div><div style="padding:0 24px 24px;"><p style="font-size:16px;line-height:1.8;color:#6B6560;">Click below to view your giving history, upcoming pledges and statement. This link works for 1 hour.</p><p style="margin:26px 0;text-align:center;"><a href="${link}" style="background:#C8922A;color:#fff;text-decoration:none;font-size:17px;font-weight:600;padding:14px 30px;border-radius:12px;display:inline-block;">View my giving</a></p><p style="font-size:14px;color:#6B6560;">If you didn't request this, you can ignore this email.</p><p style="font-size:13px;color:#6B6560;margin-top:28px;">KIM Church<br>kim.church</p></div></div>`
             })
           });
         }
@@ -40,7 +45,18 @@ module.exports = async function handler(req, res) {
         .select('full_name, amount, status, created_at').ilike('email', likeSafe(t.email))
         .not('status', 'in', '(pending,failed,canceled)').order('created_at', { ascending: false });
       if (error) throw error;
-      return res.status(200).json({ email: t.email, gifts });
+      const { data: pl } = await supabase.from('kim_pledges').select('amount_cents, due_on, status, campaign_id, campaign_item, stripe_payment_method_id').ilike('email', likeSafe(t.email)).in('status', ['open', 'reminded', 'failed']).order('due_on', { ascending: true });
+      let pledges = [];
+      if (pl && pl.length) {
+        const ids = [...new Set(pl.map(p => p.campaign_id))];
+        const { data: camps } = await supabase.from('kim_campaigns').select('id, title, items').in('id', ids);
+        const byId = {}; (camps || []).forEach(c => { byId[c.id] = c; });
+        pledges = pl.map(p => {
+          const c = byId[p.campaign_id] || {}, it = (c.items || []).find(i => i.id === p.campaign_item);
+          return { amount: p.amount_cents / 100, due_on: p.due_on, status: p.status, auto: !!p.stripe_payment_method_id, campaign: c.title || '', option: it ? it.name : '' };
+        });
+      }
+      return res.status(200).json({ email: t.email, gifts, pledges });
     }
     if (action === 'portal') {
       const { data: t } = await supabase.from('kim_giving_tokens').select('email, expires_at').eq('token_hash', sha(String(token || ''))).maybeSingle();

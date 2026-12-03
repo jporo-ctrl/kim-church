@@ -25,7 +25,7 @@ td,th{padding:10px 6px;border-bottom:1px solid #2a2a2a;text-align:left}
 <div class="wrap">
   <div id="ask">
     <h1>My Giving</h1>
-    <p class="lead">Enter the email you used when giving. We'll send you a secure link to view your gifts and download your giving statement.</p>
+    <p class="lead">Enter the email you used when giving or pledging. We'll send you a secure link to view your gifts and pledges and download your giving statement.</p>
     <input id="email" type="email" placeholder="you@example.com" autocomplete="email">
     <button id="send-btn" onclick="sendLink()">Email me a link</button>
     <div class="msg" id="ask-msg"></div>
@@ -37,6 +37,12 @@ td,th{padding:10px 6px;border-bottom:1px solid #2a2a2a;text-align:left}
     <div class="no-print"><select id="year" onchange="render()"></select></div>
     <div class="cards"><div class="card">Total<b id="t-total">$0.00</b></div><div class="card">Gifts<b id="t-count">0</b></div></div>
     <table><thead><tr><th>Date</th><th class="amt">Amount</th></tr></thead><tbody id="rows"></tbody></table>
+    <div id="pledges" class="no-print" style="display:none;margin-top:28px">
+      <h2 style="color:var(--gold);font-weight:400;margin:0 0 4px">Upcoming pledges</h2>
+      <p class="lead" style="margin:0 0 8px">Pledges are promises, not gifts yet, so they are not in your statement total.</p>
+      <table><thead><tr><th>Date</th><th>Pledge</th><th class="amt">Amount</th></tr></thead><tbody id="prows"></tbody></table>
+      <p class="msg">Need to change or cancel a pledge? <a href="mailto:give@kim.church?subject=My%20pledge" style="color:var(--gold)">Write to us</a> and we will take care of it.</p>
+    </div>
     <p class="print-only" style="margin-top:24px">Kingdom Insights Ministries is a church. Contributions are tax-deductible to the extent allowed by law.</p>
     <p class="print-only" style="margin-top:24px">No goods or services were provided in exchange for these contributions.</p>
     <button class="no-print" onclick="window.print()">Download / print statement</button>
@@ -71,13 +77,20 @@ function render() {
   document.getElementById('t-count').textContent = list.length;
   document.getElementById('rows').innerHTML = list.map(g => `<tr><td>${new Date(g.created_at).toLocaleDateString('en-US')}</td><td class="amt">${fmt(g.amount)}</td></tr>`).join('') || '<tr><td colspan="2">No gifts this year.</td></tr>';
 }
+const esc = s => String(s == null ? '' : s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+function renderPledges(p) {
+  if (!p || !p.length) return;
+  const how = x => x.status === 'failed' ? 'The payment did not go through. Please write to us.' : x.status === 'reminded' ? 'Reminder sent' : x.auto ? 'Will be charged automatically' : 'We will email you a reminder';
+  document.getElementById('prows').innerHTML = p.map(x => `<tr><td>${new Date(x.due_on + 'T12:00:00').toLocaleDateString('en-US')}</td><td>${esc(x.campaign)}${x.option ? ' (' + esc(x.option) + ')' : ''}<br><span style="color:var(--muted);font-size:14px">${how(x)}</span></td><td class="amt">${fmt(x.amount)}</td></tr>`).join('');
+  document.getElementById('pledges').style.display = 'block';
+}
 (async function init() {
   const t = new URLSearchParams(location.search).get('t') || sessionStorage.getItem('kimGiveToken');
   if (!t) return;
   sessionStorage.setItem('kimGiveToken', t); history.replaceState(null, '', location.pathname);
   document.getElementById('ask').style.display = 'none'; document.getElementById('history').style.display = 'block';
   try {
-    const d = await post({ action: 'list', token: t }); gifts = d.gifts || [];
+    const d = await post({ action: 'list', token: t }); gifts = d.gifts || []; renderPledges(d.pledges);
     const named = gifts.find(g => g.full_name); donor = (named ? named.full_name + ' · ' : '') + d.email;
     const years = [...new Set(gifts.map(g => new Date(g.created_at).getFullYear()))].sort((a, b) => b - a);
     if (!years.length) years.push(new Date().getFullYear());
