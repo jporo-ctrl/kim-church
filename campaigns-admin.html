@@ -1,0 +1,182 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="robots" content="noindex, nofollow">
+<title>Campaigns | KIM Admin</title>
+<style>
+  *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+  :root { --gold: #C8922A; --gold-deep: #8A6508; --deep: #0D0D0D; --ink: #1A1613; --muted: #6B5A40; --line: #E8DCC8; --cream: #FBF4E8; }
+  body { font-family: Optima, Marcellus, Candara, sans-serif; background: #EBEBEB; color: var(--ink); min-height: 100vh; }
+  .top { background: var(--deep); color: #F5EDD8; padding: 14px 20px; display: flex; justify-content: space-between; align-items: center; }
+  .top b span { color: var(--gold); } .top a { color: #F5EDD8; font-size: 14px; }
+  main { max-width: 760px; margin: 0 auto; padding: 20px 16px 60px; }
+  .box { background: #fff; border-radius: 16px; padding: 20px; margin-bottom: 16px; box-shadow: 0 2px 16px rgba(0,0,0,.06); }
+  h2 { font-size: 22px; margin-bottom: 12px; } h3 { font-size: 17px; margin: 0 0 4px; }
+  .field { display: block; width: 100%; font: inherit; font-size: 16px; padding: 12px; border: 1.5px solid var(--line); border-radius: 10px; margin-bottom: 10px; background: #fff; color: var(--ink); }
+  textarea.field { min-height: 150px; resize: vertical; }
+  label.l { display: block; font-size: 12px; letter-spacing: .1em; text-transform: uppercase; color: var(--muted); margin: 6px 0 4px; }
+  .btn { font: inherit; font-size: 15px; padding: 10px 16px; border-radius: 10px; border: 1.5px solid var(--line); background: #fff; color: var(--ink); cursor: pointer; margin: 0 6px 6px 0; }
+  .btn.gold { background: var(--gold); border-color: var(--gold); color: #fff; font-weight: 600; }
+  .btn:disabled { opacity: .6; }
+  .row { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
+  .item { display: grid; grid-template-columns: 1fr 120px 40px; gap: 8px; margin-bottom: 8px; } .item .field { margin: 0; }
+  .camp { border-top: 1px solid var(--line); padding: 14px 0; } .camp:first-of-type { border-top: 0; }
+  .small { font-size: 14px; color: var(--muted); } .err { color: #B3261E; font-size: 14px; min-height: 18px; } .ok { color: #2F5A12; font-size: 14px; }
+  .pill { display: inline-block; font-size: 12px; padding: 2px 10px; border-radius: 99px; background: var(--cream); border: 1px solid var(--line); margin-left: 8px; }
+  .prev { max-width: 100%; max-height: 220px; border-radius: 10px; margin: 6px 0 10px; display: block; }
+  table { width: 100%; border-collapse: collapse; font-size: 14px; } td, th { text-align: left; padding: 6px 8px; border-bottom: 1px solid var(--line); }
+  [hidden] { display: none !important; }
+</style>
+</head>
+<body>
+<div class="top"><b>KIM <span>Campaigns</span></b><a href="/admin">Back to Admin</a></div>
+<main>
+  <div class="box" id="login">
+    <h2>Admin sign in</h2>
+    <input type="password" class="field" id="pw" placeholder="Admin password" autocomplete="current-password">
+    <button class="btn gold" id="enter">Enter</button><div class="err" id="loginErr"></div>
+  </div>
+
+  <div id="panel" hidden>
+    <div class="box"><div class="row"><h2 style="margin:0;flex:1">Campaigns</h2><button class="btn gold" id="newBtn">New campaign</button></div><div class="ok" id="listMsg" style="margin-top:8px"></div><div id="list" style="margin-top:10px"></div></div>
+
+    <div class="box" id="formBox" hidden>
+      <h2 id="formTitle">New campaign</h2>
+      <label class="l">Title</label><input class="field" id="fTitle" maxlength="120">
+      <label class="l">Story (leave a blank line between paragraphs)</label><textarea class="field" id="fStory"></textarea>
+      <div class="row"><div style="flex:1;min-width:140px"><label class="l">Goal ($)</label><input class="field" id="fGoal" type="number" min="1" step="1"></div>
+      <div style="flex:1;min-width:160px"><label class="l">Ends on (optional)</label><input class="field" id="fEnds" type="date"></div></div>
+      <label class="l">Photo</label><img class="prev" id="fPrev" hidden alt="">
+      <input type="file" id="fFile" accept="image/jpeg,image/png,image/webp"> <button class="btn" id="fClear" type="button">Remove photo</button>
+      <div class="small" id="fPhotoMsg"></div>
+      <label class="l" style="margin-top:14px">Giving options (up to 13): where gifts can go</label>
+      <div id="fItems"></div><button class="btn" id="addItem" type="button">Add an option</button>
+      <div class="err" id="fErr"></div>
+      <div class="row" style="margin-top:8px"><button class="btn gold" id="save">Save campaign</button><button class="btn" id="cancel">Cancel</button><span class="ok" id="fOk"></span></div>
+    </div>
+
+    <div class="box" id="giftsBox" hidden>
+      <div class="row"><h2 style="margin:0;flex:1" id="giftsTitle">Gifts</h2><button class="btn" id="csv">Download CSV</button><button class="btn" id="giftsClose">Close</button></div>
+      <div class="small" id="giftsSum" style="margin:6px 0"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Date</th><th>Name</th><th>Email</th><th>Amount</th><th>Type</th><th>Option</th><th>Status</th></tr></thead><tbody id="giftsBody"></tbody></table></div>
+    </div>
+  </div>
+</main>
+<script>
+(function () {
+  var PW = "", camps = [], editing = null, imageUrl = "", $ = function (id) { return document.getElementById(id); };
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function money(c) { var d = Number(c) / 100; return "$" + d.toLocaleString("en-US", { minimumFractionDigits: d % 1 ? 2 : 0, maximumFractionDigits: 2 }); }
+  function call(action, body, method) {
+    var opts = { method: method || (body ? "POST" : "GET"), headers: { "x-admin-password": PW } };
+    var url = "/api/fund?action=" + action;
+    if (body && opts.method === "POST") { opts.headers["Content-Type"] = "application/json"; opts.body = JSON.stringify(body); }
+    else if (body) url += "&" + new URLSearchParams(body).toString();
+    return fetch(url, opts).then(function (r) { return r.json().then(function (j) { if (!r.ok) throw new Error(j && j.error || "Error"); return j; }); });
+  }
+  function enter() {
+    PW = $("pw").value; $("loginErr").textContent = "";
+    fetch("/api/admin-auth", { method: "POST", headers: { "x-admin-password": PW } }).then(function (r) {
+      if (!r.ok) { $("loginErr").textContent = "Incorrect password."; return; }
+      $("login").hidden = true; $("panel").hidden = false; refresh();
+    }).catch(function () { $("loginErr").textContent = "Could not reach the server."; });
+  }
+  $("enter").onclick = enter; $("pw").onkeydown = function (e) { if (e.key === "Enter") enter(); };
+
+  function refresh() {
+    call("admin_list").then(function (j) { camps = j.campaigns; drawList(); }).catch(function (e) { $("list").textContent = e.message; });
+  }
+  function drawList() {
+    var box = $("list"); box.textContent = "";
+    if (!camps.length) { box.appendChild(el("div", "small", "No campaigns yet. Tap New campaign.")); return; }
+    camps.forEach(function (c) {
+      var d = el("div", "camp"), h = el("h3", "", c.title); h.appendChild(el("span", "pill", c.ended && c.status === "active" ? "ended" : c.status)); d.appendChild(h);
+      d.appendChild(el("div", "small", money(c.raisedCents) + " of " + money(c.goalCents) + " from " + c.supporters + (c.supporters === 1 ? " supporter" : " supporters")));
+      var link = "https://kim.church/campaign/" + c.slug; var a = el("a", "small", link); a.href = link; a.target = "_blank"; d.appendChild(a);
+      var r = el("div", "row"); r.style.marginTop = "8px";
+      var b = function (t, f) { var x = el("button", "btn", t); x.type = "button"; x.onclick = f; r.appendChild(x); };
+      b("Edit", function () { openForm(c); });
+      b("Gifts", function () { openGifts(c); });
+      b("Copy link", function () { if (navigator.clipboard) navigator.clipboard.writeText(link); });
+      if (c.status === "active") b("Pause", function () { setStatus(c, "paused"); });
+      if (c.status === "paused") b("Resume", function () { setStatus(c, "active"); });
+      if (c.status !== "closed") b("Close", function () { if (confirm("Close this campaign? It stops accepting gifts.")) setStatus(c, "closed"); });
+      else b("Reopen", function () { setStatus(c, "active"); });
+      d.appendChild(r); box.appendChild(d);
+    });
+  }
+  function setStatus(c, s) { call("admin_status", { id: c.id, status: s }).then(refresh).catch(function (e) { alert(e.message); }); }
+
+  function itemRow(it) {
+    var row = el("div", "item"), n = el("input", "field"), g = el("input", "field"), x = el("button", "btn", "x");
+    n.placeholder = "Option name (e.g. Rent)"; n.maxLength = 60; n.value = it ? it.name : ""; row.dataset.id = it ? it.id : "";
+    g.type = "number"; g.min = "0"; g.placeholder = "Goal $ (optional)"; g.value = it && it.goalCents ? it.goalCents / 100 : "";
+    x.type = "button"; x.onclick = function () { row.remove(); }; row.appendChild(n); row.appendChild(g); row.appendChild(x); $("fItems").appendChild(row);
+  }
+  function openForm(c) {
+    editing = c || null; imageUrl = c ? c.imageUrl : ""; $("formBox").hidden = false; $("giftsBox").hidden = true;
+    $("formTitle").textContent = c ? "Edit campaign" : "New campaign";
+    $("fTitle").value = c ? c.title : ""; $("fStory").value = c ? c.story : ""; $("fGoal").value = c ? c.goalCents / 100 : ""; $("fEnds").value = c ? c.endsOn : "";
+    $("fItems").textContent = ""; (c ? c.items : []).forEach(itemRow); $("fErr").textContent = ""; $("fOk").textContent = ""; $("fPhotoMsg").textContent = "";
+    showPrev(); $("formBox").scrollIntoView();
+  }
+  function showPrev() { var p = $("fPrev"); if (imageUrl) { p.src = imageUrl; p.hidden = false; } else { p.hidden = true; p.removeAttribute("src"); } }
+  $("newBtn").onclick = function () { openForm(null); };
+  $("cancel").onclick = function () { $("formBox").hidden = true; };
+  $("addItem").onclick = function () { if ($("fItems").children.length >= 13) { $("fErr").textContent = "Up to 13 options."; return; } itemRow(null); };
+  $("fClear").onclick = function () { imageUrl = ""; $("fFile").value = ""; showPrev(); };
+
+  $("fFile").onchange = function () {
+    var f = this.files && this.files[0]; if (!f) return; $("fPhotoMsg").textContent = "Preparing photo...";
+    var img = new Image(), url = URL.createObjectURL(f);
+    img.onload = function () {
+      var s = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement("canvas");
+      cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s);
+      cv.getContext("2d").drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(url);
+      var data = cv.toDataURL("image/jpeg", 0.85); $("fPhotoMsg").textContent = "Uploading...";
+      call("admin_upload", { dataUrl: data }).then(function (j) { imageUrl = j.url; showPrev(); $("fPhotoMsg").textContent = "Photo added."; })
+        .catch(function (e) { $("fPhotoMsg").textContent = e.message; });
+    };
+    img.onerror = function () { $("fPhotoMsg").textContent = "Could not read that photo."; };
+    img.src = url;
+  };
+
+  $("save").onclick = function () {
+    $("fErr").textContent = ""; $("fOk").textContent = "";
+    var items = [].slice.call($("fItems").children).map(function (r) { return { id: r.dataset.id, name: r.children[0].value, goal: r.children[1].value }; });
+    var body = { id: editing ? editing.id : undefined, title: $("fTitle").value, story: $("fStory").value, goal: $("fGoal").value, endsOn: $("fEnds").value, imageUrl: imageUrl, items: items };
+    $("save").disabled = true;
+    call("admin_save", body).then(function (j) {
+      $("save").disabled = false; $("formBox").hidden = true; editing = null;
+      $("listMsg").textContent = "Saved. Link: https://kim.church/campaign/" + j.slug; refresh(); window.scrollTo(0, 0);
+    }).catch(function (e) { $("save").disabled = false; $("fErr").textContent = e.message; });
+  };
+
+  var giftRows = [], giftName = "";
+  function openGifts(c) {
+    giftName = c.slug; $("giftsBox").hidden = false; $("formBox").hidden = true; $("giftsTitle").textContent = "Gifts: " + c.title; $("giftsBody").textContent = "";
+    call("admin_gifts", { id: c.id }, "GET").then(function (j) {
+      giftRows = j.gifts; var done = giftRows.filter(function (g) { return g.status === "completed"; });
+      var tot = done.reduce(function (s, g) { return s + Number(g.amount); }, 0);
+      $("giftsSum").textContent = done.length + " completed gifts, " + money(Math.round(tot * 100)) + " total. Pending ones never finished paying.";
+      var names = {}; c.items.forEach(function (i) { names[i.id] = i.name; });
+      giftRows.forEach(function (g) {
+        var tr = el("tr");
+        [new Date(g.created_at).toLocaleDateString(), g.full_name, g.email, "$" + Number(g.amount).toFixed(2), g.frequency, names[g.campaign_item] || "", g.status].forEach(function (v) { tr.appendChild(el("td", "", v)); });
+        $("giftsBody").appendChild(tr);
+      });
+    }).catch(function (e) { $("giftsSum").textContent = e.message; });
+  }
+  $("giftsClose").onclick = function () { $("giftsBox").hidden = true; };
+  $("csv").onclick = function () {
+    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var lines = [["Date", "Name", "Email", "Amount", "Type", "Option", "Status"].map(q).join(",")];
+    giftRows.forEach(function (g) { lines.push([g.created_at, g.full_name, g.email, g.amount, g.frequency, g.campaign_item, g.status].map(q).join(",")); });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "kim-gifts-" + giftName + ".csv"; a.click();
+  };
+})();
+</script>
+</body>
+</html>

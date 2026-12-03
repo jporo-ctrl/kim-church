@@ -291,23 +291,31 @@
 
 
 <!-- kim-campaign-card -->
-<section style="background:#FBF4E8;padding:44px 20px;">
-  <div style="max-width:640px;margin:0 auto;background:#fff;border:1px solid #E8DCC8;border-radius:18px;padding:28px 24px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.06);">
-    <p style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8A6508;margin-bottom:10px;">Current campaign</p>
-    <h2 id="kc-title" style="font-family:Optima,Marcellus,Candara,sans-serif;font-size:clamp(26px,4vw,34px);font-weight:600;color:#1A1613;margin-bottom:12px;">A Home for KIM Church</h2>
-    <p id="kc-line" style="color:#6B5A40;font-size:16px;line-height:1.6;margin-bottom:16px;">Help us open the doors of a church home.</p>
-    <div style="height:12px;background:#EADFC9;border-radius:99px;overflow:hidden;margin:0 auto 18px;max-width:420px;"><i id="kc-bar" style="display:block;height:100%;width:0;background:linear-gradient(90deg,#C8922A,#E8B84B);border-radius:99px;transition:width .6s ease;"></i></div>
-    <a href="/generosity/home" style="display:inline-block;background:#C8922A;color:#fff;text-decoration:none;font-size:18px;font-weight:600;padding:14px 32px;border-radius:14px;">Give to this campaign</a>
+<section id="kc-section" style="background:#FBF4E8;padding:44px 20px;display:none;">
+  <div style="max-width:640px;margin:0 auto;">
+    <p style="font-size:12px;letter-spacing:.16em;text-transform:uppercase;color:#8A6508;margin-bottom:14px;text-align:center;">Current campaigns</p>
+    <div id="kc-list"></div>
   </div>
 </section>
 <script>
-fetch("https://sermoncraftpro.com/api/campaign-public?slug=a-home-for-kim-church-3091").then(function(r){return r.json()}).then(function(c){
-  if(!c||!c.goalCents)return;
+(function(){
+  function mk(t,s,x){var e=document.createElement(t);if(s)e.setAttribute("style",s);if(x!=null)e.textContent=x;return e}
   var d=function(x){return "$"+Math.round(x/100).toLocaleString("en-US")};
-  document.getElementById("kc-title").textContent=c.title;
-  document.getElementById("kc-line").textContent=d(c.raisedCents)+" raised of "+d(c.goalCents)+" goal  -  "+c.supporters+(c.supporters===1?" supporter":" supporters");
-  document.getElementById("kc-bar").style.width=Math.min(100,Math.round(c.raisedCents/c.goalCents*100))+"%";
-}).catch(function(){});
+  fetch("/api/fund?action=list").then(function(r){return r.json()}).then(function(j){
+    var list=document.getElementById("kc-list");
+    (j.campaigns||[]).forEach(function(c){
+      var card=mk("div","background:#fff;border:1px solid #E8DCC8;border-radius:18px;padding:26px 22px;text-align:center;box-shadow:0 4px 24px rgba(0,0,0,.06);margin-bottom:16px;");
+      card.appendChild(mk("h2","font-family:Optima,Marcellus,Candara,sans-serif;font-size:clamp(24px,4vw,32px);font-weight:600;color:#1A1613;margin-bottom:10px;",c.title));
+      card.appendChild(mk("p","color:#6B5A40;font-size:16px;line-height:1.6;margin-bottom:14px;",d(c.raisedCents)+" raised of "+d(c.goalCents)+" goal, "+c.supporters+(c.supporters===1?" supporter":" supporters")));
+      var bar=mk("div","height:12px;background:#EADFC9;border-radius:99px;overflow:hidden;margin:0 auto 18px;max-width:420px;");
+      bar.appendChild(mk("i","display:block;height:100%;width:"+Math.min(100,Math.round(c.raisedCents/c.goalCents*100))+"%;background:linear-gradient(90deg,#C8922A,#E8B84B);border-radius:99px;"));
+      card.appendChild(bar);
+      var a=mk("a","display:inline-block;background:#C8922A;color:#fff;text-decoration:none;font-size:18px;font-weight:600;padding:14px 32px;border-radius:14px;","Give to this campaign");
+      a.href="/campaign/"+c.slug; card.appendChild(a); list.appendChild(card);
+    });
+    if((j.campaigns||[]).length) document.getElementById("kc-section").style.display="block";
+  }).catch(function(){});
+})();
 </script>
 <section class="meaning-block">
   <div class="meaning-inner">

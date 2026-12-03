@@ -1,8 +1,10 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
+  "functions": { "api/fund.js": { "includeFiles": "campaign.html" } },
   "rewrites": [
-    { "source": "/generosity/home", "destination": "/campaign" }
+    { "source": "/campaign/:slug", "destination": "/api/fund?action=page&slug=:slug" },
+    { "source": "/generosity/home", "destination": "/api/fund?action=page&slug=a-home-for-kim-church" }
   ],
   "redirects": [
     {
