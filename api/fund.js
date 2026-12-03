@@ -114,26 +114,26 @@ async function sendReceipt(row, title) {
   const amt = Number(row.amount).toFixed(2);
   const freq = row.frequency === 'monthly' ? 'monthly' : 'one-time';
   await resend.emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: row.email, subject: 'Thank you for your gift to ' + title,
+    from: 'KIM Church <give@kim.church>', to: row.email, subject: 'Thank you for your gift to ' + title,
     html: '<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;color:#1A1613;background:#fff;">' +
-      '<div style="padding:24px;text-align:center;border-bottom:3px solid #C8922A;margin-bottom:32px;"><img src="' + SITE + '/kim-logo-email.png" alt="Kingdom Insights Ministries" style="height:60px;"></div>' +
+      '<div style="padding:24px;text-align:center;background:#1A1613;border-bottom:3px solid #C8922A;margin-bottom:32px;"><img src="' + SITE + '/kim-logo.png" alt="KIM Church" style="height:60px;"></div>' +
       '<div style="padding:0 24px 24px;"><h1 style="font-size:30px;font-weight:600;margin-bottom:16px;">Thank you, ' + first + '.</h1>' +
       '<p style="font-size:16px;line-height:1.8;color:#6B6560;">Your ' + freq + ' gift of <strong style="color:#1A1613;">$' + amt + '</strong> to <strong style="color:#1A1613;">' + esc(title) + '</strong> has been received.' +
       (freq === 'monthly' ? ' It will be given automatically each month until you cancel.' : '') + '</p>' +
       '<div style="margin:28px 0;padding:22px;background:#FBF4E8;border-left:3px solid #C8922A;"><p style="font-size:14px;font-style:italic;color:#6B6560;line-height:1.7;margin:0;">"Each of you should give what you have decided in your heart to give, not reluctantly or under compulsion, for God loves a cheerful giver." (2 Corinthians 9:7)</p></div>' +
       '<p style="font-size:14px;line-height:1.8;color:#6B6560;">View your giving history, download your statement, or manage a monthly gift anytime at <a href="' + SITE + '/my-giving" style="color:#C8922A;">kim.church/my-giving</a>.</p>' +
-      '<p style="font-size:13px;color:#6B6560;margin-top:28px;">Kingdom Insights Ministries<br>kim.church</p></div></div>'
+      '<p style="font-size:13px;color:#6B6560;margin-top:28px;">KIM Church<br>kim.church</p></div></div>'
   });
 }
 
 function pledgeMail(heading, paras, camp, showBtn) {
   const link = SITE + '/campaign/' + camp.slug;
   return '<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;color:#1A1613;background:#fff;">' +
-    '<div style="padding:24px;text-align:center;border-bottom:3px solid #C8922A;margin-bottom:32px;"><img src="' + SITE + '/kim-logo-email.png" alt="Kingdom Insights Ministries" style="height:60px;"></div>' +
+    '<div style="padding:24px;text-align:center;background:#1A1613;border-bottom:3px solid #C8922A;margin-bottom:32px;"><img src="' + SITE + '/kim-logo.png" alt="KIM Church" style="height:60px;"></div>' +
     '<div style="padding:0 24px 24px;"><h1 style="font-size:28px;font-weight:600;margin-bottom:16px;">' + heading + '</h1>' +
     paras.map(p => '<p style="font-size:16px;line-height:1.8;color:#6B6560;">' + p + '</p>').join('') +
     (showBtn ? '<p style="margin:26px 0;text-align:center;"><a href="' + link + '" style="background:#C8922A;color:#fff;text-decoration:none;font-size:17px;font-weight:600;padding:14px 30px;border-radius:12px;display:inline-block;">Give now</a></p>' : '') +
-    '<p style="font-size:13px;color:#6B6560;margin-top:28px;">Questions, or a change of plans? Write to jporo@kim.church.<br>Kingdom Insights Ministries<br>kim.church</p></div></div>';
+    '<p style="font-size:13px;color:#6B6560;margin-top:28px;">Questions, or a change of plans? Write to give@kim.church.<br>KIM Church<br>kim.church</p></div></div>';
 }
 function pledgeWhat(p, camp) {
   const it = (camp.items || []).find(i => i.id === p.campaign_item);
@@ -144,7 +144,7 @@ async function sendPledgeThanks(p, camp) {
   if (!process.env.RESEND_API_KEY || !p.email) return;
   const auto = !!p.stripe_payment_method_id;
   await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: p.email, subject: 'Your pledge to ' + camp.title,
+    from: 'KIM Church <give@kim.church>', to: p.email, subject: 'Your pledge to ' + camp.title,
     html: pledgeMail('Thank you, ' + firstName(p) + '.', [
       'We recorded your pledge of ' + pledgeWhat(p, camp) + ', planned for <strong style="color:#1A1613;">' + fmtDate(p.due_on) + '</strong>.',
       auto ? 'Nothing was charged today. On that morning we will charge the payment method you saved, and email you a receipt. If you need to change or cancel it before then, just write to us.'
@@ -154,7 +154,7 @@ async function sendPledgeThanks(p, camp) {
 async function sendPledgeReminder(p, camp) {
   if (!process.env.RESEND_API_KEY || !p.email) return;
   await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: p.email, subject: 'A friendly reminder about your pledge to ' + camp.title,
+    from: 'KIM Church <give@kim.church>', to: p.email, subject: 'A friendly reminder about your pledge to ' + camp.title,
     html: pledgeMail('Hello, ' + firstName(p) + '.', [
       'Today is the day you planned to give ' + pledgeWhat(p, camp) + '. If you are ready, use the button below. Thank you for your heart for this.',
       'If your plans have changed, no problem at all. Just let us know.'], camp, true)
@@ -164,7 +164,7 @@ async function sendPledgeEarly(p, camp) {
   if (!process.env.RESEND_API_KEY || !p.email) return;
   const auto = !!p.stripe_payment_method_id;
   await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: p.email, subject: 'A gentle reminder about your pledge to ' + camp.title,
+    from: 'KIM Church <give@kim.church>', to: p.email, subject: 'A gentle reminder about your pledge to ' + camp.title,
     html: pledgeMail('Hello, ' + firstName(p) + '.', [
       'We are so grateful for your pledge of ' + pledgeWhat(p, camp) + '. We wanted to gently remind you that it is planned for <strong style="color:#1A1613;">' + fmtDate(p.due_on) + '</strong>, about two weeks from now.',
       auto ? 'On that morning we will charge the payment method you saved, and we will write to you once more two days before. If you would like to change the amount or the date, or if your plans have changed, please just write to us. We completely understand.'
@@ -174,7 +174,7 @@ async function sendPledgeEarly(p, camp) {
 async function sendPledgeHeadsUp(p, camp) {
   if (!process.env.RESEND_API_KEY || !p.email) return;
   await new Resend(process.env.RESEND_API_KEY).emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: p.email, subject: 'Heads up: your pledge to ' + camp.title + ' is coming up',
+    from: 'KIM Church <give@kim.church>', to: p.email, subject: 'Heads up: your pledge to ' + camp.title + ' is coming up',
     html: pledgeMail('Hello, ' + firstName(p) + '.', [
       'A quick heads-up: on <strong style="color:#1A1613;">' + fmtDate(p.due_on) + '</strong> we will charge the payment method you saved for your pledge of ' + pledgeWhat(p, camp) + '.',
       'Nothing for you to do. If you need to change or cancel it, please write to us before then.'], camp, false)
@@ -184,13 +184,13 @@ async function sendPledgeFailed(p, camp) {
   if (!process.env.RESEND_API_KEY || !p.email) return;
   const resend = new Resend(process.env.RESEND_API_KEY);
   await resend.emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: p.email, subject: 'We could not process your pledge to ' + camp.title,
+    from: 'KIM Church <give@kim.church>', to: p.email, subject: 'We could not process your pledge to ' + camp.title,
     html: pledgeMail('Hello, ' + firstName(p) + '.', [
       'On the day you chose, we tried to process your pledge of ' + pledgeWhat(p, camp) + ', but the payment did not go through. Nothing was charged.',
       'You can still give right now with the button below, using any payment method you like.'], camp, true)
   });
   await resend.emails.send({
-    from: 'Kingdom Insights Ministries <give@kim.church>', to: 'jporo@kim.church', subject: 'Pledge payment failed: ' + p.full_name,
+    from: 'KIM Church <give@kim.church>', to: 'give@kim.church', subject: 'Pledge payment failed: ' + p.full_name,
     html: '<p>The automatic charge for a pledge failed.</p><p>' + esc(p.full_name) + ', ' + esc(p.email) + ', ' + esc(p.phone) + '<br>$' + (p.amount_cents / 100).toFixed(2) + ' to ' + esc(camp.title) + '</p><p>See the Pledges list in campaigns-admin to retry or follow up.</p>'
   });
 }

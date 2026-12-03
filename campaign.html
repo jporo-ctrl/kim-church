@@ -243,7 +243,7 @@
     pRadio(mRem, "Remind me by email. I will give any way I like on that day, including crypto.");
     var pAuth = el("div", "of"); pAuth.style.margin = "10px 0"; pForm.appendChild(pAuth);
     function pAuthText() {
-      pAuth.textContent = mAuto.checked ? "By continuing you authorize Kingdom Insights Ministries to charge " + (pAmt.value ? "$" + pAmt.value : "this amount") + " to the payment method you save on the date above. You can cancel any time before then by writing to jporo@kim.church." : "We will email you a reminder with a link to give on that day.";
+      pAuth.textContent = mAuto.checked ? "By continuing you authorize Kingdom Insights Ministries to charge " + (pAmt.value ? "$" + pAmt.value : "this amount") + " to the payment method you save on the date above. You can cancel any time before then by writing to give@kim.church." : "We will email you a reminder with a link to give on that day.";
     }
     pAmt.oninput = pAuthText; mAuto.onchange = pAuthText; mRem.onchange = pAuthText; pAuthText();
     var pBox = el("div"); pBox.hidden = true; pForm.appendChild(pBox);
