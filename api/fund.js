@@ -132,6 +132,12 @@ async function sendReceipt(row, title) {
   });
 }
 
+async function markLead(db, campaignId, email) {
+  try {
+    if (!campaignId || !email) return;
+    await db.from('kim_leads').update({ converted_at: new Date().toISOString() }).eq('campaign_id', campaignId).eq('email', String(email).trim().toLowerCase()).is('converted_at', null);
+  } catch (e) {}
+}
 function pledgeMail(heading, paras, camp, showBtn) {
   const link = SITE + '/campaign/' + camp.slug;
   return '<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;color:#1A1613;background:#fff;">' +
@@ -298,9 +304,30 @@ module.exports = async function handler(req, res) {
       if (!m.campaign_id) return res.status(400).json({ error: 'Not a campaign gift.' });
       const db = sb();
       await db.from('kim_givers').update({ status: 'completed' }).eq('stripe_payment_intent', id);
+      await markLead(db, m.campaign_id, m.email);
       const { data: sent } = await db.from('kim_givers').update({ receipt_sent: true }).eq('stripe_payment_intent', id).eq('receipt_sent', false).select('full_name,email,amount,frequency');
       const c = await bySlug(db, m.campaign_slug);
       if (sent && sent.length) { try { await sendReceipt(sent[0], c ? c.title : 'Kingdom Insights Ministries'); } catch (e) { console.error('receipt failed', e && e.message); } }
+      return res.status(200).json({ ok: true });
+    }
+
+    // ---------- follow-up list: who started the form (saved once a full email is typed) ----------
+    if (action === 'lead' && req.method === 'POST') {
+      if (limited(req, 'lead', 40)) return res.status(429).json({ ok: false });
+      const db = sb(), c = await bySlug(db, b.slug);
+      if (!c) return res.status(200).json({ ok: false });
+      const email = String(b.email || '').trim().toLowerCase();
+      if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 200) return res.status(200).json({ ok: false });
+      const name = String(b.name || '').trim().slice(0, 100), phone = String(b.phone || '').trim().slice(0, 30);
+      const cents = Math.round(Number(b.amount) * 100), amount = (Number.isInteger(cents) && cents >= 100 && cents <= 5000000) ? cents : null;
+      const itemId = String(b.item || ''), item = (itemId && (c.items || []).some(i => i.id === itemId)) ? itemId : null;
+      const kind = b.kind === 'pledge' ? 'pledge' : 'give', now = new Date().toISOString();
+      const { data: ex } = await db.from('kim_leads').select('id,full_name,phone,amount_cents,campaign_item').eq('campaign_id', c.id).eq('email', email).maybeSingle();
+      if (ex) {
+        await db.from('kim_leads').update({ full_name: name || ex.full_name, phone: phone || ex.phone, amount_cents: amount || ex.amount_cents, campaign_item: item || ex.campaign_item, kind, updated_at: now }).eq('id', ex.id);
+      } else {
+        await db.from('kim_leads').insert({ campaign_id: c.id, email, full_name: name || null, phone: phone || null, amount_cents: amount, campaign_item: item, kind, created_at: now, updated_at: now });
+      }
       return res.status(200).json({ ok: true });
     }
 
@@ -328,6 +355,7 @@ module.exports = async function handler(req, res) {
         const ins = await db.from('kim_pledges').insert({ ...row, status: 'open' }).select('*');
         if (ins.error) throw ins.error;
         try { await sendPledgeThanks(ins.data[0], c); } catch (e) { console.error('pledge thanks failed', e && e.message); }
+        await markLead(db, c.id, email);
         return res.status(200).json({ ok: true, done: true });
       }
       const stripe = new Stripe(process.env.STRIPE_SECRET_KEY);
@@ -349,6 +377,7 @@ module.exports = async function handler(req, res) {
       const upd = await db.from('kim_pledges').update({ status: 'open', stripe_payment_method_id: String(si.payment_method) }).eq('stripe_setup_intent', id).eq('status', 'pending').select('*');
       if (upd.error) throw upd.error;
       if (upd.data && upd.data.length) {
+        await markLead(db, upd.data[0].campaign_id, upd.data[0].email);
         const { data: camp } = await db.from('kim_campaigns').select('*').eq('id', upd.data[0].campaign_id).maybeSingle();
         if (camp) { try { await sendPledgeThanks(upd.data[0], camp); } catch (e) { console.error('pledge thanks failed', e && e.message); } }
       }
@@ -444,6 +473,15 @@ module.exports = async function handler(req, res) {
       if (action === 'admin_gifts' && req.method === 'GET') {
         const rows = await fetchAll(() => db.from('kim_givers').select('created_at,full_name,email,amount,frequency,campaign_item,status').eq('campaign_id', String(q.id)).order('created_at', { ascending: false }));
         return res.status(200).json({ gifts: rows });
+      }
+      if (action === 'admin_leads' && req.method === 'GET') {
+        const rows = await fetchAll(() => db.from('kim_leads').select('id,full_name,email,phone,amount_cents,campaign_item,kind,created_at,updated_at,converted_at,contacted_at').eq('campaign_id', String(q.id)).order('updated_at', { ascending: false }));
+        return res.status(200).json({ leads: rows });
+      }
+      if (action === 'admin_lead_contacted' && req.method === 'POST') {
+        const { error } = await db.from('kim_leads').update({ contacted_at: b.contacted ? new Date().toISOString() : null }).eq('id', String(b.id));
+        if (error) throw error;
+        return res.status(200).json({ ok: true });
       }
       if (action === 'admin_pledges' && req.method === 'GET') {
         const rows = await fetchAll(() => db.from('kim_pledges').select('id,created_at,full_name,email,phone,amount_cents,due_on,campaign_item,note,status,stripe_payment_method_id,stripe_payment_intent,charge_error').eq('campaign_id', String(q.id)).neq('status', 'pending').order('due_on', { ascending: true }));

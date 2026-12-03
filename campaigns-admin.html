@@ -57,6 +57,12 @@
       <div class="row" style="margin-top:8px"><button class="btn gold" id="save">Save campaign</button><button class="btn" id="cancel">Cancel</button><span class="ok" id="fOk"></span></div>
     </div>
 
+    <div class="box" id="leadsBox" hidden>
+      <div class="row"><h2 style="margin:0;flex:1" id="leadsTitle">Follow-up</h2><button class="btn" id="leadsAll">Show people who gave</button><button class="btn" id="lCsv">Download CSV</button><button class="btn" id="leadsClose">Close</button></div>
+      <div class="small" id="leadsSum" style="margin:6px 0"></div>
+      <div style="overflow-x:auto"><table><thead><tr><th>Last seen</th><th>Name</th><th>Email</th><th>Phone</th><th>Amount</th><th>Was doing</th><th>Status</th><th></th></tr></thead><tbody id="leadsBody"></tbody></table></div>
+    </div>
+
     <div class="box" id="pledgesBox" hidden>
       <div class="row"><h2 style="margin:0;flex:1" id="pledgesTitle">Pledges</h2><button class="btn" id="pCsv">Download CSV</button><button class="btn" id="pledgesClose">Close</button></div>
       <div class="small" id="pledgesSum" style="margin:6px 0"></div>
@@ -106,6 +112,7 @@
       b("Edit", function () { openForm(c); });
       b("Gifts", function () { openGifts(c); });
       b("Pledges", function () { openPledges(c); });
+      b("Follow-up", function () { openLeads(c); });
       b("Copy link", function () { if (navigator.clipboard) navigator.clipboard.writeText(link); });
       if (c.status === "active") b("Pause", function () { setStatus(c, "paused"); });
       if (c.status === "paused") b("Resume", function () { setStatus(c, "active"); });
@@ -123,7 +130,7 @@
     x.type = "button"; x.onclick = function () { row.remove(); }; row.appendChild(n); row.appendChild(g); row.appendChild(x); $("fItems").appendChild(row);
   }
   function openForm(c) {
-    editing = c || null; imageUrl = c ? c.imageUrl : ""; $("formBox").hidden = false; $("giftsBox").hidden = true; $("pledgesBox").hidden = true;
+    editing = c || null; imageUrl = c ? c.imageUrl : ""; $("formBox").hidden = false; $("giftsBox").hidden = true; $("pledgesBox").hidden = true; $("leadsBox").hidden = true;
     $("formTitle").textContent = c ? "Edit campaign" : "New campaign";
     $("fTitle").value = c ? c.title : ""; $("fStory").value = c ? c.story : ""; $("fGoal").value = c ? c.goalCents / 100 : ""; $("fEnds").value = c ? c.endsOn : "";
     $("fItems").textContent = ""; (c ? c.items : []).forEach(itemRow); $("fErr").textContent = ""; $("fOk").textContent = ""; $("fPhotoMsg").textContent = "";
@@ -163,7 +170,7 @@
 
   var giftRows = [], giftName = "";
   function openGifts(c) {
-    giftName = c.slug; $("giftsBox").hidden = false; $("formBox").hidden = true; $("pledgesBox").hidden = true; $("giftsTitle").textContent = "Gifts: " + c.title; $("giftsBody").textContent = "";
+    giftName = c.slug; $("giftsBox").hidden = false; $("formBox").hidden = true; $("pledgesBox").hidden = true; $("leadsBox").hidden = true; $("giftsTitle").textContent = "Gifts: " + c.title; $("giftsBody").textContent = "";
     call("admin_gifts", { id: c.id }, "GET").then(function (j) {
       giftRows = j.gifts; var done = giftRows.filter(function (g) { return g.status === "completed"; });
       var tot = done.reduce(function (s, g) { return s + Number(g.amount); }, 0);
@@ -176,9 +183,37 @@
       });
     }).catch(function (e) { $("giftsSum").textContent = e.message; });
   }
+  var leadRows = [], leadCamp = null, leadAll = false;
+  function openLeads(c) {
+    leadCamp = c; leadAll = false; $("leadsAll").textContent = "Show people who gave";
+    $("leadsBox").hidden = false; $("pledgesBox").hidden = true; $("giftsBox").hidden = true; $("formBox").hidden = true;
+    $("leadsTitle").textContent = "Follow-up: " + c.title; $("leadsBody").textContent = ""; $("leadsSum").textContent = "Loading...";
+    call("admin_leads", { id: c.id }, "GET").then(function (j) { leadRows = j.leads; drawLeads(); }).catch(function (e) { $("leadsSum").textContent = e.message; });
+  }
+  function drawLeads() {
+    var names = {}; leadCamp.items.forEach(function (i) { names[i.id] = i.name; });
+    var open = leadRows.filter(function (r) { return !r.converted_at; });
+    $("leadsSum").textContent = open.length + " people started the form and have not given or pledged yet (" + leadRows.length + " in all). They were told on the form that we save what they type. Email them yourself, kindly and with a way to say no; avoid texting or calling people who only typed into a form.";
+    var body = $("leadsBody"); body.textContent = "";
+    (leadAll ? leadRows : open).forEach(function (r) {
+      var tr = el("tr");
+      [new Date(r.updated_at).toLocaleString(), r.full_name || "", r.email, r.phone || "", r.amount_cents ? money(r.amount_cents) : "", (r.kind === "pledge" ? "Pledge" : "Gift") + (names[r.campaign_item] ? " (" + names[r.campaign_item] + ")" : ""), r.converted_at ? "Gave or pledged" : (r.contacted_at ? "Contacted" : "Not contacted")].forEach(function (v) { tr.appendChild(el("td", "", v)); });
+      var td = el("td");
+      if (!r.converted_at) { var x = el("button", "btn", r.contacted_at ? "Undo contacted" : "Mark contacted"); x.type = "button"; x.onclick = function () { call("admin_lead_contacted", { id: r.id, contacted: !r.contacted_at }).then(function () { openLeads(leadCamp); }).catch(function (e) { alert(e.message); }); }; td.appendChild(x); }
+      tr.appendChild(td); body.appendChild(tr);
+    });
+  }
+  $("leadsAll").onclick = function () { leadAll = !leadAll; $("leadsAll").textContent = leadAll ? "Hide people who gave" : "Show people who gave"; drawLeads(); };
+  $("leadsClose").onclick = function () { $("leadsBox").hidden = true; };
+  $("lCsv").onclick = function () {
+    var q = function (v) { v = String(v == null ? "" : v); if (/^[=+\-@]/.test(v)) v = "'" + v; return '"' + v.replace(/"/g, '""') + '"'; };
+    var lines = [["Last seen", "Name", "Email", "Phone", "Amount", "Was doing", "Gave or pledged", "Contacted"].map(q).join(",")];
+    leadRows.forEach(function (r) { lines.push([r.updated_at, r.full_name, r.email, r.phone, r.amount_cents ? r.amount_cents / 100 : "", r.kind, r.converted_at ? "yes" : "no", r.contacted_at ? "yes" : "no"].map(q).join(",")); });
+    var a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([lines.join("\n")], { type: "text/csv" })); a.download = "kim-followup-" + leadCamp.slug + ".csv"; a.click();
+  };
   var pledgeRows = [], pledgeCamp = null;
   function openPledges(c) {
-    pledgeCamp = c; $("pledgesBox").hidden = false; $("giftsBox").hidden = true; $("formBox").hidden = true;
+    pledgeCamp = c; $("pledgesBox").hidden = false; $("giftsBox").hidden = true; $("formBox").hidden = true; $("leadsBox").hidden = true;
     $("pledgesTitle").textContent = "Pledges: " + c.title; $("pledgesBody").textContent = ""; $("pledgesSum").textContent = "Loading...";
     call("admin_pledges", { id: c.id }, "GET").then(function (j) { pledgeRows = j.pledges; drawPledges(); }).catch(function (e) { $("pledgesSum").textContent = e.message; });
   }
