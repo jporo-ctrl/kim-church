@@ -145,7 +145,7 @@
     }
     card.appendChild(meta);
     if (c.pledgeTotalCents > 0) {
-      var dl = el("div", "of", "Direct giving " + money(c.directCents)); dl.style.marginTop = "8px"; card.appendChild(dl);
+      var dl = el("div", "of", "Direct giving " + money(c.directCents) + " of " + money(c.goalCents) + " goal"); dl.style.marginTop = "8px"; card.appendChild(dl);
       card.appendChild(el("div", "of", "Pledges honored " + money(c.honoredCents) + " of " + money(c.pledgeTotalCents) + " pledged"));
     }
     app.appendChild(card);
