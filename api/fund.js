@@ -139,7 +139,7 @@ function pledgeMail(heading, paras, camp, showBtn) {
     '<div style="padding:0 24px 24px;"><h1 style="font-size:28px;font-weight:600;margin-bottom:16px;">' + heading + '</h1>' +
     paras.map(p => '<p style="font-size:16px;line-height:1.8;color:#6B6560;">' + p + '</p>').join('') +
     (showBtn ? '<p style="margin:26px 0;text-align:center;"><a href="' + link + '" style="background:#C8922A;color:#fff;text-decoration:none;font-size:17px;font-weight:600;padding:14px 30px;border-radius:12px;display:inline-block;">Give now</a></p>' : '') +
-    '<p style="font-size:13px;color:#6B6560;margin-top:28px;">Questions, or a change of plans? Write to give@kim.church.<br>KIM Church<br>kim.church</p></div></div>';
+    '<p style="font-size:13px;color:#6B6560;margin-top:28px;">Questions, or a change of plans? Write to give@kim.church. See your pledges any time at <a href="' + SITE + '/my-giving" style="color:#C8922A;">kim.church/my-giving</a>.<br>KIM Church<br>kim.church</p></div></div>';
 }
 function pledgeWhat(p, camp) {
   const it = (camp.items || []).find(i => i.id === p.campaign_item);
