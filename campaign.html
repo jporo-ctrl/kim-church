@@ -51,6 +51,15 @@
   .thanks { background: #F3F8EC; border: 1px solid #CFE3B8; color: #2F5A12; border-radius: 14px; padding: 18px; margin: 18px 0 0; text-align: center; font-size: 17px; line-height: 1.5; }
   .back { background: none; border: none; font: inherit; color: var(--muted); text-decoration: underline; cursor: pointer; margin: 6px 0 14px; }
   .sharebar { margin: 0 0 14px; } .sharemenu { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 10px; } .sharemenu a { text-decoration: none; display: inline-block; }
+  @media (min-width: 980px) {
+    .wrap.wide { max-width: 1120px; }
+    .wrap.wide #app { display: grid; grid-template-columns: minmax(0, 1fr) 440px; column-gap: 44px; align-items: start; padding: 8px 36px 28px; }
+    .wrap.wide #app > .thanks { grid-column: 1 / -1; }
+    .wrap.wide h1 { font-size: 36px; }
+    .wrap.wide .story p { font-size: 17px; line-height: 1.7; }
+    .wrap.wide .header { padding: 20px; }
+    .wrap.wide .colR { padding-top: 18px; }
+  }
   [hidden] { display: none !important; }
   .foot { text-align: center; color: #888; font-size: 13px; padding: 4px 20px 26px; }
   .loading { text-align: center; color: var(--muted); padding: 60px 20px; }
@@ -90,12 +99,24 @@
   var pi = qs.get("payment_intent"), rs = qs.get("redirect_status");
   var returned = pi && (rs === "succeeded" || rs === "processing");
   load().then(function (c) {
-    draw(c);
+    draw(c); twoCol();
     if (returned) {
       api({ action: "confirm", paymentIntentId: pi }).then(function () { showThanks(); }).catch(function () { showThanks(); });
       try { history.replaceState(null, "", location.pathname); } catch (e) {}
     }
   }).catch(function () { fail("We could not load this campaign. Please check the link and try again."); });
+
+  // On wide screens: story and photo on the left, giving on the right. Phones are untouched.
+  function twoCol() {
+    if (!(window.matchMedia && window.matchMedia("(min-width: 980px)").matches)) return;
+    var L = el("div", "colL"), R = el("div", "colR");
+    Array.prototype.slice.call(app.children).forEach(function (n) {
+      var left = n.classList.contains("hero") || n.tagName === "H1" || n.classList.contains("sharebar") || n.classList.contains("story");
+      (left ? L : R).appendChild(n);
+    });
+    app.appendChild(L); app.appendChild(R);
+    if (app.parentNode) app.parentNode.classList.add("wide");
+  }
 
   function showThanks() {
     var old = app.querySelector(".thanks"); if (old) old.remove();
