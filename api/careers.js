@@ -1,6 +1,7 @@
 // api/careers.js: KIM Church volunteer applications.
 // Public:  POST ?action=apply            saves an application and emails the applicant and the church
 //          GET  ?action=training_info    child safety training questions (no answers) for a token
+//          GET  ?action=scp_login&t=...  one-time sign-in link to set a SermonCraft Pro password (from the invite email)
 //          POST ?action=training_submit  grades the training quiz on the server
 // Admin (header x-admin-password, same password as the other KIM admin pages):
 //          GET  ?action=admin_list
@@ -99,6 +100,131 @@ function receivedEmail(row, role) {
   );
 }
 
+const LOGIN_DAYS = 14;
+function loginUrl(token) { return SITE + '/api/careers?action=scp_login&t=' + encodeURIComponent(token); }
+
+function scpInviteEmail(row, churchName, token, hadAccount) {
+  const app = CFG.scpAppUrl || 'https://app.sermoncraftpro.com';
+  const intro = '<p ' + P + '>You have been added to the <strong style="color:#1A1613;">' + esc(churchName) + '</strong> team as <strong style="color:#1A1613;">' + esc(row.role_title) + '</strong>. SermonCraft Pro is our church management system. This is where you will find your volunteer profile, your schedule and your records.</p>';
+  if (hadAccount) {
+    return shell(
+      '<h1 ' + H + '>You are on the ' + esc(churchName) + ' team, ' + esc(firstName(row.full_name)) + '.</h1>' + intro +
+      '<p ' + P + '>You already have a SermonCraft Pro account with this email address, so we connected it to the team. Just sign in as usual.</p>' +
+      btn(app, 'Sign in to SermonCraft Pro')
+    );
+  }
+  return shell(
+    '<h1 ' + H + '>Your SermonCraft Pro account is ready, ' + esc(firstName(row.full_name)) + '.</h1>' + intro +
+    '<p ' + P + '>We already created your account using this email address (<strong style="color:#1A1613;">' + esc(row.email) + '</strong>). Use the button below to choose your own password and sign in for the first time. The link works for ' + LOGIN_DAYS + ' days. After that you can change your password at any time in your account settings.</p>' +
+    btn(loginUrl(token), 'Set my password and sign in') +
+    '<p ' + P + '>If the button does not work, copy this link into your browser:<br><span style="word-break:break-all;">' + esc(loginUrl(token)) + '</span></p>'
+  );
+}
+
+// Adds the volunteer to the KIM team in SermonCraft Pro (same database), creates their SermonCraft Pro account if they have none,
+// and emails a one-time "set your password" link. No password is ever emailed. Safe to run again.
+async function scpHandoff(sb, row) {
+  try {
+    const emails = CFG.scpOwnerEmails || [];
+    let owner = null, church = null;
+    for (let i = 0; i < emails.length && !church; i++) {
+      const o = await sb.from('users').select('id, full_name, church_id').ilike('email', emails[i]).limit(1);
+      const u = o.data && o.data[0];
+      if (!u || !u.church_id) continue;
+      const c = await sb.from('churches').select('id, name').eq('id', u.church_id).limit(1);
+      const ch = c.data && c.data[0];
+      if (ch && /kingdom insights|\bkim\b/i.test(ch.name || '')) { owner = u; church = ch; }
+    }
+    if (!owner || !church) return { status: 'not_configured', note: 'The KIM Church account in SermonCraft Pro was not found. Nothing was created.' };
+
+    const want = String(row.email || '').toLowerCase();
+    const like = want.replace(/[%_\\]/g, '\\$&');
+    const ex = await sb.from('team_members').select('id, invite_token, auth_user_id, email').eq('user_id', owner.id).ilike('email', like).limit(5);
+    let member = ((ex.data || []).filter(function (m) { return String(m.email || '').toLowerCase() === want; }))[0] || null;
+    if (!member) {
+      const ins = await sb.from('team_members').insert({ user_id: owner.id, name: row.full_name, email: row.email, phone: row.phone || '', role: row.role_title, invite_type: 'volunteer' }).select('id, invite_token').single();
+      if (ins.error || !ins.data || !ins.data.invite_token) throw new Error((ins.error && ins.error.message) || 'no invite token');
+      member = ins.data;
+    }
+
+    // the SermonCraft Pro account
+    let authId = member.auth_user_id || null;
+    if (!authId) {
+      const uq = await sb.from('users').select('id, email').ilike('email', like).limit(5);
+      const found = ((uq.data || []).filter(function (u) { return String(u.email || '').toLowerCase() === want; }))[0];
+      if (found) authId = found.id;
+    }
+    if (!authId) {
+      const cu = await sb.auth.admin.createUser({ email: row.email, password: crypto.randomBytes(24).toString('base64url'), email_confirm: true, user_metadata: { full_name: row.full_name } });
+      if (cu.error || !cu.data || !cu.data.user) {
+        // a login exists but has no profile yet: find its id through a one-time link request
+        const gl = await sb.auth.admin.generateLink({ type: 'recovery', email: row.email });
+        if (gl.error || !gl.data || !gl.data.user) throw new Error((cu.error && cu.error.message) || 'could not create the account');
+        authId = gl.data.user.id;
+      } else { authId = cu.data.user.id; }
+      const prof = await sb.from('users').select('id').eq('id', authId).maybeSingle();
+      if (!prof.data) {
+        const pi = await sb.from('users').insert({ id: authId, email: row.email, full_name: row.full_name, is_volunteer: true, plan: 'free', created_at: new Date().toISOString() });
+        if (pi.error) throw pi.error;
+      }
+    }
+    await sb.from('team_members').update({ auth_user_id: authId, status: 'active' }).eq('id', member.id);
+    // Someone who has signed in before just signs in. Anyone who never has gets the one-time password-setup link.
+    const gu = await sb.auth.admin.getUserById(authId);
+    if (!gu.data || !gu.data.user) throw new Error('login not found');
+    const hadAccount = !!gu.data.user.last_sign_in_at;
+
+    const ok = await send(row.email, hadAccount ? 'You are on the ' + church.name + ' team' : 'Your SermonCraft Pro account is ready', scpInviteEmail(row, church.name, member.invite_token, hadAccount));
+    if (!ok) {
+      await sb.from(TABLE).update({ scp_invite_status: 'failed', scp_member_id: String(member.id) }).eq('id', row.id);
+      return { status: 'failed', note: 'The account was created but the email could not be sent. Use Resend SermonCraft Pro invite.' };
+    }
+    await sb.from(TABLE).update({ scp_invite_status: hadAccount ? 'linked' : 'invited', scp_invite_sent_at: new Date().toISOString(), scp_member_id: String(member.id) }).eq('id', row.id);
+    return { status: hadAccount ? 'linked' : 'invited', note: hadAccount ? 'Connected to their existing SermonCraft Pro account.' : 'Account created and the email was sent.' };
+  } catch (e) {
+    console.error('scp handoff error:', e && e.message);
+    try { await sb.from(TABLE).update({ scp_invite_status: 'failed' }).eq('id', row.id); } catch (x) { /* ignore */ }
+    return { status: 'failed', note: 'Could not create the SermonCraft Pro account. Use Resend SermonCraft Pro invite.' };
+  }
+}
+
+function pageHtml(title, text, href, label) {
+  return '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>' + esc(title) + '</title></head>' +
+    '<body style="margin:0;font-family:Georgia,serif;background:#0D0D0D;color:#F5EDD8;"><div style="max-width:520px;margin:0 auto;padding:64px 24px;text-align:left;">' +
+    '<h1 style="font-size:28px;font-weight:600;margin:0 0 16px;">' + esc(title) + '</h1><p style="font-size:17px;line-height:1.8;color:#cfc6b0;">' + esc(text) + '</p>' +
+    (href ? '<p style="margin:24px 0;"><a href="' + esc(href) + '" style="display:inline-block;background:#C8922A;color:#0D0D0D;padding:14px 28px;text-decoration:none;font-weight:600;">' + esc(label) + '</a></p>' : '') +
+    '</div></body></html>';
+}
+
+// Public link from the email. Valid for 14 days and until the person has signed in once. Each click makes a fresh one-time sign-in link.
+async function scpLogin(req, res) {
+  const app = CFG.scpAppUrl || 'https://app.sermoncraftpro.com';
+  const page = function (code, title, text, href, label) { res.setHeader('Content-Type', 'text/html; charset=utf-8'); res.setHeader('Cache-Control', 'no-store'); return res.status(code).send(pageHtml(title, text, href, label)); };
+  const t = clip(req.query && req.query.t, 120);
+  if (!/^[\w-]{8,120}$/.test(t)) return page(404, 'This link is not valid', 'Please use the link in your email, or write to serve@kim.church and we will send a new one.');
+  const sb = db();
+  try {
+    const m = await sb.from('team_members').select('id, auth_user_id, email').eq('invite_token', t).limit(1);
+    const member = m.data && m.data[0];
+    if (!member || !member.auth_user_id) return page(404, 'This link is not valid', 'Please use the link in your email, or write to serve@kim.church and we will send a new one.');
+    const a = await sb.from(TABLE).select('scp_invite_sent_at').eq('scp_member_id', String(member.id)).limit(1);
+    const sent = a.data && a.data[0] && a.data[0].scp_invite_sent_at;
+    if (!sent || Date.now() - new Date(sent).getTime() > LOGIN_DAYS * 86400000) return page(410, 'This link has expired', 'For your safety, this link only works for ' + LOGIN_DAYS + ' days. Write to serve@kim.church and we will send you a new one.');
+    const u = await sb.auth.admin.getUserById(member.auth_user_id);
+    const user = u.data && u.data.user;
+    if (!user) return page(404, 'This link is not valid', 'Please write to serve@kim.church and we will help you.');
+    if (user.last_sign_in_at) return page(200, 'You have already signed in', 'Your account is set up. Sign in to SermonCraft Pro with your email and password. If you forgot your password, use "Forgot password" on the sign-in page.', app, 'Open SermonCraft Pro');
+    const gl = await sb.auth.admin.generateLink({ type: 'recovery', email: user.email, options: { redirectTo: app } });
+    const link = gl.data && gl.data.properties && gl.data.properties.action_link;
+    if (gl.error || !link) throw new Error((gl.error && gl.error.message) || 'no link');
+    res.setHeader('Cache-Control', 'no-store'); res.setHeader('Location', link);
+    return res.status(302).send('');
+  } catch (e) {
+    console.error('scp login error:', e && e.message);
+    return page(500, 'Something went wrong', 'Please try again in a moment, or write to serve@kim.church.');
+  }
+}
+
 function declinedEmail(row) {
   return shell(
     '<h1 ' + H + '>Thank you for applying, ' + esc(firstName(row.full_name)) + '.</h1>' +
@@ -110,7 +236,7 @@ function declinedEmail(row) {
 
 function approvalEmail(row, role) {
   const steps = [
-    '<strong style="color:#1A1613;">Watch your inbox for an email from SermonCraft Pro.</strong> It will invite you to sign up and create your account. This is where KIM Church manages volunteer records, schedules and communication, so please complete it as soon as you can.',
+    '<strong style="color:#1A1613;">Watch your inbox for a second email about your SermonCraft Pro account.</strong> We create the account for you, using the email address you applied with. The email has a button to choose your own password and sign in. SermonCraft Pro is our church management system, so please complete this as soon as you can.',
     '<strong style="color:#1A1613;">Complete your background check.</strong> You will receive a separate secure email from our screening company with a link. Enter your personal information only on that website. Never send a Social Security number or date of birth to us by email, text or message.',
   ];
   if (role && role.requiresTraining) steps.push('<strong style="color:#1A1613;">Keep your Child Safety Training on file.</strong> You have completed it, and we will ask you to renew it from time to time.');
@@ -301,15 +427,17 @@ async function adminUpdate(req, res) {
   const up = await sb.from(TABLE).update(patch).eq('id', row.id);
   if (up.error) return res.status(500).json({ error: 'Could not save.' });
   let emailSent = null;
+  let scp = null;
   if (sendApproval) {
     emailSent = await send(row.email, 'Welcome to the team: your next steps', approvalEmail(row, roleOf(row.role_id)));
     if (emailSent) await sb.from(TABLE).update({ approval_email_sent_at: new Date().toISOString() }).eq('id', row.id);
   }
+  if (b.status === 'approved' && row.scp_invite_status !== 'invited' && row.scp_invite_status !== 'linked') scp = await scpHandoff(sb, row);
   if (sendDecline) {
     emailSent = await send(row.email, 'An update on your volunteer application', declinedEmail(row));
     if (emailSent) await sb.from(TABLE).update({ declined_email_sent_at: new Date().toISOString() }).eq('id', row.id);
   }
-  return res.status(200).json({ ok: true, emailSent: emailSent });
+  return res.status(200).json({ ok: true, emailSent: emailSent, scp: scp });
 }
 
 async function adminResendTraining(req, res) {
@@ -330,11 +458,20 @@ async function adminResendApproval(req, res) {
   return res.status(ok ? 200 : 502).json(ok ? { ok: true } : { error: 'The email could not be sent.' });
 }
 
+async function adminResendScp(req, res) {
+  const sb = db(); const row = await loadRow(sb, body(req).id);
+  if (!row) return res.status(404).json({ error: 'Application not found.' });
+  if (row.status !== 'approved') return res.status(400).json({ error: 'Approve the application first.' });
+  const r = await scpHandoff(sb, row);
+  return res.status(r.status === 'invited' || r.status === 'linked' ? 200 : 502).json(r.status === 'invited' || r.status === 'linked' ? { ok: true, scp: r } : { error: r.note });
+}
+
 module.exports = async function handler(req, res) {
   const action = String((req.query && req.query.action) || '');
   const isPost = req.method === 'POST';
   try {
     if (action === 'apply' && isPost) return await apply(req, res);
+    if (action === 'scp_login' && req.method === 'GET') return await scpLogin(req, res);
     if (action === 'training_info' && req.method === 'GET') return await trainingInfo(req, res);
     if (action === 'training_submit' && isPost) return await trainingSubmit(req, res);
     if (action.indexOf('admin_') === 0) {
@@ -344,6 +481,7 @@ module.exports = async function handler(req, res) {
       if (action === 'admin_update' && isPost) return await adminUpdate(req, res);
       if (action === 'admin_resend_training' && isPost) return await adminResendTraining(req, res);
       if (action === 'admin_resend_approval' && isPost) return await adminResendApproval(req, res);
+      if (action === 'admin_resend_scp' && isPost) return await adminResendScp(req, res);
     }
     return res.status(404).json({ error: 'Not found' });
   } catch (e) {
