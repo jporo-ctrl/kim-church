@@ -4,6 +4,7 @@
 //          POST ?action=training_submit  grades the training quiz on the server
 // Admin (header x-admin-password, same password as the other KIM admin pages):
 //          GET  ?action=admin_list
+//          GET  ?action=admin_resume&id=...   short-lived link to the uploaded resume
 //          POST ?action=admin_update          approve, decline or reopen, and save notes
 //          POST ?action=admin_resend_training
 //          POST ?action=admin_resend_approval
@@ -17,6 +18,31 @@ const TABLE = 'kim_volunteer_applications';
 const SITE = 'https://kim.church';
 const FROM = 'KIM Church (Kingdom Insights Ministries) <people@kim.church>';
 const NOTIFY_TO = process.env.CAREERS_NOTIFY_TO || 'people@kim.church';
+const BUCKET = 'kim-resumes';
+const RESUME_MAX = 3 * 1024 * 1024;
+const LINKEDIN_RE = /^https?:\/\/([\w-]+\.)?linkedin\.com\/\S+$/i;
+
+// Checks the resume upload (PDF or Word, up to 3 MB, real file signature) or a LinkedIn link. At least one is required.
+function resumeCheck(b) {
+  const li = clip(b.linkedin_url, 300);
+  const hasFile = typeof b.resume_data === 'string' && b.resume_data.length > 0;
+  if (li && !LINKEDIN_RE.test(li)) return { err: 'Please paste your full LinkedIn profile link.' };
+  if (!hasFile && !li) return { err: 'Please upload your resume or add your LinkedIn profile link.' };
+  if (!hasFile) return { li: li };
+  const name = clip(b.resume_name, 160);
+  const m = /\.(pdf|docx|doc)$/i.exec(name);
+  if (!m) return { err: 'Your resume must be a PDF or a Word file.' };
+  if (b.resume_data.length > Math.ceil(RESUME_MAX * 4 / 3) + 8) return { err: 'Your resume is larger than 3 MB. Please upload a smaller file, or use your LinkedIn link.' };
+  const buf = Buffer.from(b.resume_data, 'base64');
+  if (!buf.length || buf.length > RESUME_MAX) return { err: 'Your resume is larger than 3 MB. Please upload a smaller file, or use your LinkedIn link.' };
+  const ext = m[1].toLowerCase();
+  const isPdf = buf.slice(0, 4).toString('latin1') === '%PDF';
+  const isDocx = buf[0] === 0x50 && buf[1] === 0x4b;
+  const isDoc = buf[0] === 0xd0 && buf[1] === 0xcf && buf[2] === 0x11 && buf[3] === 0xe0;
+  if ((ext === 'pdf' && !isPdf) || (ext === 'docx' && !isDocx) || (ext === 'doc' && !isDoc)) return { err: 'That file does not look like a real ' + ext.toUpperCase() + ' file. Please upload your resume as a PDF or Word file.' };
+  const type = ext === 'pdf' ? 'application/pdf' : (ext === 'docx' ? 'application/vnd.openxmlformats-officedocument.wordprocessingml.document' : 'application/msword');
+  return { buf: buf, ext: ext, type: type, name: name.replace(/[^\w .()\-]/g, '_'), li: li };
+}
 
 function esc(v) {
   return String(v == null ? '' : v).replace(/[&<>"']/g, function (c) {
@@ -68,7 +94,7 @@ function receivedEmail(row, role) {
   return shell(
     '<h1 ' + H + '>We received your application, ' + esc(firstName(row.full_name)) + '.</h1>' +
     '<p ' + P + '>Thank you for offering to serve as <strong style="color:#1A1613;">' + esc(row.role_title) + '</strong>. Our leadership will pray over your application and review it.</p>' +
-    '<p ' + P + '>What happens next: we review your application, and if you are approved we send you an email with your next steps. Those steps include a background check and creating your account in SermonCraft Pro, which we use to manage volunteers.</p>' +
+    '<p ' + P + '>What happens next: we review your application, and if you are approved we send you an email with your next steps. Those steps include a background check and creating your account in SermonCraft Pro, which is our church management system.</p>' +
     training
   );
 }
@@ -98,6 +124,7 @@ function adminNoticeEmail(row, role) {
     '<tr><td style="padding:6px 0;color:#666;">Role</td><td>' + esc(row.role_title) + '</td></tr>' +
     '<tr><td style="padding:6px 0;color:#666;">Email</td><td>' + esc(row.email) + '</td></tr>' +
     '<tr><td style="padding:6px 0;color:#666;">Phone</td><td>' + esc(row.phone) + '</td></tr>' +
+    '<tr><td style="padding:6px 0;color:#666;">Resume</td><td>' + (row.resume_name ? 'Uploaded (open it in KIM Careers Admin)' : 'None') + (row.linkedin_url ? '<br>LinkedIn: ' + esc(row.linkedin_url) : '') + '</td></tr>' +
     '<tr><td style="padding:6px 0;color:#666;">References</td><td>' + refs + '</td></tr>' +
     (role && role.requiresTraining ? '<tr><td style="padding:6px 0;color:#666;">Training</td><td>Required before approval</td></tr>' : '') +
     '</table><p style="margin-top:20px;"><a href="' + SITE + '/careers-admin">Review in KIM Careers Admin</a></p></div>';
@@ -123,6 +150,7 @@ function validateApply(b) {
     const r = refs[i] || {};
     if (!clip(r.name, 120) || !clip(r.relationship, 120) || clip(r.phone, 40).replace(/\D/g, '').length < 10) return 'Each reference needs a name, a relationship and a phone number.';
   }
+  const rc = resumeCheck(b); if (rc.err) return rc.err;
   if (b.faith_affirmed !== true) return 'You must affirm the Statement of Faith to apply.';
   if (b.tithe_committed !== true) return 'You must confirm your commitment to tithe to apply.';
   if (b.bg_authorized !== true) return 'You must authorize the background check to apply.';
@@ -138,6 +166,8 @@ async function apply(req, res) {
   if (err) return res.status(400).json({ error: err });
   const role = roleOf(clip(b.role_id, 60));
   const email = clip(b.email, 254).toLowerCase();
+  const rc = resumeCheck(b);
+  const token = crypto.randomBytes(24).toString('hex');
   const sb = db();
   try {
     const since = new Date(Date.now() - 10 * 60 * 1000).toISOString();
@@ -151,15 +181,23 @@ async function apply(req, res) {
       street: clip(b.street, 160), city: clip(b.city, 80), state: clip(b.state, 40), zip: clip(b.zip, 20),
       over18: true,
       church_history: clip(b.church_history, 1500), experience: clip(b.experience, 1500), why_serve: clip(b.why_serve, 1500),
-      availability: clip(b.availability, 600), sample_link: clip(b.sample_link, 400), other_areas: clip(b.other_areas, 600),
+      availability: clip(b.availability, 600), sample_link: clip(b.sample_link, 400),
+      linkedin_url: rc.li || null, resume_name: rc.buf ? rc.name : null, resume_path: rc.buf ? token + '/resume.' + rc.ext : null,
       refs: (b.refs || []).slice(0, 2).map(function (r) { return { name: clip(r.name, 120), relationship: clip(r.relationship, 120), phone: clip(r.phone, 40), email: clip(r.email, 254) }; }),
       faith_affirmed: true, faith_version: CFG.version, tithe_committed: true,
       bg_authorized: true, bg_signature: clip(b.bg_signature, 120), bg_signed_at: now, bg_ip: ip(req), bg_user_agent: clip(req.headers && req.headers['user-agent'], 300),
       child_safety_ack: role.requiresTraining ? true : false,
-      token: crypto.randomBytes(24).toString('hex'),
+      token: token,
     };
+    if (rc.buf) {
+      const up = await sb.storage.from(BUCKET).upload(row.resume_path, rc.buf, { contentType: rc.type, upsert: false });
+      if (up.error) throw up.error;
+    }
     const ins = await sb.from(TABLE).insert(row);
-    if (ins.error) throw ins.error;
+    if (ins.error) {
+      if (rc.buf) { try { await sb.storage.from(BUCKET).remove([row.resume_path]); } catch (e) { /* leftover file is harmless */ } }
+      throw ins.error;
+    }
     await send(email, 'We received your volunteer application', receivedEmail(row, role));
     await send(NOTIFY_TO, 'New volunteer application: ' + row.full_name + ' (' + row.role_title + ')', adminNoticeEmail(row, role));
     return res.status(200).json({ ok: true, requiresTraining: !!role.requiresTraining, trainingUrl: role.requiresTraining ? trainingUrl(row.token) : null });
@@ -215,7 +253,15 @@ async function trainingSubmit(req, res) {
 async function adminList(req, res) {
   const r = await db().from(TABLE).select('*').order('created_at', { ascending: false }).limit(500);
   if (r.error) return res.status(500).json({ error: 'Could not load applications.' });
-  return res.status(200).json({ applications: (r.data || []).map(function (a) { const c = Object.assign({}, a); delete c.token; return c; }) });
+  return res.status(200).json({ applications: (r.data || []).map(function (a) { const c = Object.assign({}, a); delete c.token; c.has_resume = !!c.resume_path; delete c.resume_path; return c; }) });
+}
+
+async function adminResume(req, res) {
+  const sb = db(); const row = await loadRow(sb, req.query && req.query.id);
+  if (!row || !row.resume_path) return res.status(404).json({ error: 'No resume on file.' });
+  const s = await sb.storage.from(BUCKET).createSignedUrl(row.resume_path, 120);
+  if (s.error || !s.data) return res.status(500).json({ error: 'Could not open the resume.' });
+  return res.status(200).json({ url: s.data.signedUrl || s.data.signedURL, name: row.resume_name });
 }
 
 async function loadRow(sb, id) {
@@ -279,6 +325,7 @@ module.exports = async function handler(req, res) {
     if (action.indexOf('admin_') === 0) {
       if (!isAdmin(req)) { await new Promise(function (r) { setTimeout(r, process.env.CAREERS_TEST ? 0 : 800); }); return res.status(401).json({ error: 'Unauthorized' }); }
       if (action === 'admin_list' && req.method === 'GET') return await adminList(req, res);
+      if (action === 'admin_resume' && req.method === 'GET') return await adminResume(req, res);
       if (action === 'admin_update' && isPost) return await adminUpdate(req, res);
       if (action === 'admin_resend_training' && isPost) return await adminResendTraining(req, res);
       if (action === 'admin_resend_approval' && isPost) return await adminResendApproval(req, res);

@@ -37,8 +37,6 @@
       <select id="role" required></select>
       <div class="qual hidden" id="qual"><strong>Required for this role</strong><ul id="qual-list"></ul></div>
       <div id="training-note" class="msg warn hidden">This role requires <strong>Child Safety Training</strong>. After you submit, you will be taken straight to it.</div>
-      <label class="f" for="other_areas">Other areas you would like to serve in (optional)</label>
-      <input type="text" id="other_areas" maxlength="600">
     </div>
 
     <div class="form-card">
@@ -70,6 +68,12 @@
       <textarea id="experience" maxlength="1500"></textarea>
       <label class="f" for="availability">Your availability</label>
       <textarea id="availability" maxlength="600" placeholder="For example: Sunday mornings, and Wednesday evenings."></textarea>
+      <label class="f" for="resume">Your resume <span class="req">*</span></label>
+      <input type="file" id="resume" accept=".pdf,.doc,.docx,application/pdf">
+      <p class="hint">Upload a PDF or Word file (up to 3 MB). If you do not have one, add your LinkedIn profile link below instead. One of the two is required.</p>
+      <label class="f" for="linkedin_url">LinkedIn profile link (optional if you uploaded a resume)</label>
+      <input type="url" id="linkedin_url" maxlength="300" placeholder="https://www.linkedin.com/in/your-name">
+      <p class="hint">To import your LinkedIn profile: on LinkedIn open your profile, choose More, then Save to PDF, and upload that file above.</p>
       <div id="sample-wrap" class="hidden">
         <label class="f" for="sample_link">Link to a video, audio recording or portfolio of your work</label>
         <input type="url" id="sample_link" maxlength="400" placeholder="https://">
@@ -168,6 +172,13 @@
   para($('bg'), C.background.paragraphs);
   $('bg-label').textContent = C.background.label;
 
+  function readFile(file, cb) {
+    if (!file) return cb(null);
+    var rd = new FileReader();
+    rd.onload = function () { cb({ name: file.name, data: String(rd.result).split(',')[1] || '' }); };
+    rd.onerror = function () { cb(null); };
+    rd.readAsDataURL(file);
+  }
   function val(id) { return ($(id).value || '').trim(); }
   function fail(msg, id) {
     var e = $('err'); e.textContent = msg; e.classList.remove('hidden'); e.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -197,14 +208,21 @@
     if (val('bg_signature').toLowerCase() !== val('full_name').toLowerCase()) return fail('Type your full legal name exactly as you entered it above to sign.', 'bg_signature');
     if (r.requiresTraining && !$('child_safety_ack').checked) return fail('You must agree to the child safety requirements to apply for this role.', 'child_safety_ack');
 
+    var file = $('resume').files && $('resume').files[0]; var li = val('linkedin_url');
+    if (!file && !li) return fail('Please upload your resume or add your LinkedIn profile link.', 'resume');
+    if (li && !/^https?:\/\/([\w-]+\.)?linkedin\.com\/\S+$/i.test(li)) return fail('Please paste your full LinkedIn profile link, for example https://www.linkedin.com/in/your-name', 'linkedin_url');
+    if (file && !/\.(pdf|docx?)$/i.test(file.name)) return fail('Your resume must be a PDF or a Word file.', 'resume');
+    if (file && file.size > 3 * 1024 * 1024) return fail('Your resume is larger than 3 MB. Please upload a smaller file, or use your LinkedIn link.', 'resume');
+
     var btn = $('submit'); btn.disabled = true; btn.textContent = 'Sending...';
+    readFile(file, function (resume) {
     fetch('/api/careers?action=apply', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         role_id: r.id, full_name: val('full_name'), email: val('email'), phone: val('phone'),
         street: val('street'), city: val('city'), state: val('state'), zip: val('zip'), over18: $('over18').checked,
         church_history: val('church_history'), why_serve: val('why_serve'), experience: val('experience'), availability: val('availability'),
-        sample_link: val('sample_link'), other_areas: val('other_areas'), refs: refs,
+        sample_link: val('sample_link'), linkedin_url: li, resume_name: resume ? resume.name : '', resume_data: resume ? resume.data : '', refs: refs,
         faith_affirmed: $('faith_affirmed').checked, tithe_committed: $('tithe_committed').checked,
         bg_authorized: $('bg_authorized').checked, bg_signature: val('bg_signature'),
         child_safety_ack: $('child_safety_ack').checked, website: val('website'),
@@ -217,6 +235,7 @@
         window.scrollTo({ top: 0, behavior: 'smooth' });
       })
       .catch(function () { btn.disabled = false; btn.textContent = 'Submit application'; fail('We could not reach the server. Please check your connection and try again.'); });
+    });
   });
 })();
 </script>
