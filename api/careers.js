@@ -148,7 +148,7 @@ async function scpHandoff(sb, row) {
     }
 
     // the SermonCraft Pro account
-    let authId = member.auth_user_id || null;
+    let authId = member.auth_user_id || null, createdHere = false;
     if (!authId) {
       const uq = await sb.from('users').select('id, email').ilike('email', like).limit(5);
       const found = ((uq.data || []).filter(function (u) { return String(u.email || '').toLowerCase() === want; }))[0];
@@ -161,8 +161,13 @@ async function scpHandoff(sb, row) {
         const gl = await sb.auth.admin.generateLink({ type: 'recovery', email: row.email });
         if (gl.error || !gl.data || !gl.data.user) throw new Error((cu.error && cu.error.message) || 'could not create the account');
         authId = gl.data.user.id;
-      } else { authId = cu.data.user.id; }
-      const prof = await sb.from('users').select('id').eq('id', authId).maybeSingle();
+      } else { authId = cu.data.user.id; createdHere = true; }
+      const prof = await sb.from('users').select('id, is_volunteer, full_name').eq('id', authId).maybeSingle();
+      if (prof.data && createdHere && prof.data.is_volunteer !== true) {
+        // SermonCraft Pro creates a profile by itself when a login is created. Mark it as a volunteer profile (only for logins we just created).
+        const pu = await sb.from('users').update({ is_volunteer: true, full_name: prof.data.full_name || row.full_name }).eq('id', authId);
+        if (pu.error) throw pu.error;
+      }
       if (!prof.data) {
         const pi = await sb.from('users').insert({ id: authId, email: row.email, full_name: row.full_name, is_volunteer: true, plan: 'free', created_at: new Date().toISOString() });
         if (pi.error) throw pi.error;
