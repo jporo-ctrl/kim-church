@@ -60,7 +60,7 @@
     /* LEFT — LINKS */
     .kim-nav-links { padding-right: 60px; border-right: 1px solid rgba(200,146,42,0.12); }
 
-    .kim-nav-group { margin-bottom: 48px; }
+    .kim-nav-group { margin-bottom: 28px; }
     .kim-nav-group-label {
       font-family: 'DM Sans', sans-serif;
       font-size: 10px; font-weight: 500;
@@ -77,11 +77,11 @@
     .kim-nav-group a {
       display: block;
       font-family: 'Cormorant Garamond', serif;
-      font-size: clamp(28px, 4vw, 42px);
+      font-size: clamp(19px, 2.3vw, 26px);
       font-weight: 600; line-height: 1.15;
       color: rgba(245,237,216,0.55);
       text-decoration: none;
-      padding: 6px 0;
+      padding: 4px 0;
       transition: color 0.2s, transform 0.2s;
       position: relative;
     }
@@ -182,7 +182,7 @@
       .kim-nav-links { padding-right: 0; border-right: none; border-bottom: 1px solid rgba(200,146,42,0.12); padding-bottom: 40px; margin-bottom: 40px; }
       .kim-nav-aside { padding-left: 0; }
       .kim-overlay-footer { padding: 20px 24px; }
-      .kim-nav-group a { font-size: clamp(24px, 6vw, 34px); }
+      .kim-nav-group a { font-size: clamp(18px, 5vw, 22px); }
     }
   `;
   document.head.appendChild(style);
