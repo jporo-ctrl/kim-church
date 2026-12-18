@@ -78,7 +78,7 @@
       display: block;
       font-family: 'Cormorant Garamond', serif;
       font-size: clamp(19px, 2.3vw, 26px);
-      font-weight: 600; line-height: 1.15;
+      font-weight: 400; line-height: 1.15;
       color: rgba(245,237,216,0.55);
       text-decoration: none;
       padding: 4px 0;
