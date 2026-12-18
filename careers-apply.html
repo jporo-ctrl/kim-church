@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Volunteer Application | KIM Church (Kingdom Insights Ministries)</title>
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="/careers.css">
+</head>
+<body>
+<header class="hero">
+  <p class="eyebrow">Kingdom Insights Ministries</p>
+  <h1>Volunteer <em>application</em></h1>
+  <p>Every role is a volunteer role today. Please complete every section.</p>
+</header>
+
+<main class="wrap">
+  <div class="msg warn hidden" id="closed">Applications are not open yet. Please check back soon.</div>
+
+  <div id="done" class="hidden">
+    <div class="form-card">
+      <h2>Thank you. We received your application.</h2>
+      <p class="hint" id="done-text">Our leadership will pray over your application and review it. If you are approved, we will email you your next steps. We also sent a confirmation to your email.</p>
+      <div id="done-training" class="hidden">
+        <div class="msg warn">Because you applied to serve children, you must complete Child Safety Training before you can be approved. It takes about 20 minutes.</div>
+        <a class="btn" id="training-link" href="#">Start Child Safety Training</a>
+      </div>
+    </div>
+  </div>
+
+  <form id="form" novalidate>
+    <div class="hp"><label>Website <input type="text" name="website" id="website" tabindex="-1" autocomplete="off"></label></div>
+
+    <div class="form-card">
+      <h2>1. The role</h2>
+      <label class="f" for="role">Role you are applying for <span class="req">*</span></label>
+      <select id="role" required></select>
+      <div class="qual hidden" id="qual"><strong>Required for this role</strong><ul id="qual-list"></ul></div>
+      <div id="training-note" class="msg warn hidden">This role requires <strong>Child Safety Training</strong>. After you submit, you will be taken straight to it.</div>
+      <label class="f" for="other_areas">Other areas you would like to serve in (optional)</label>
+      <input type="text" id="other_areas" maxlength="600">
+    </div>
+
+    <div class="form-card">
+      <h2>2. About you</h2>
+      <label class="f" for="full_name">Full legal name <span class="req">*</span></label>
+      <input type="text" id="full_name" autocomplete="name" maxlength="120" required>
+      <div class="row">
+        <div><label class="f" for="email">Email <span class="req">*</span></label><input type="email" id="email" autocomplete="email" required></div>
+        <div><label class="f" for="phone">Phone <span class="req">*</span></label><input type="tel" id="phone" autocomplete="tel" required></div>
+      </div>
+      <label class="f" for="street">Street address <span class="req">*</span></label>
+      <input type="text" id="street" autocomplete="street-address" maxlength="160" required>
+      <div class="row3">
+        <div><label class="f" for="city">City <span class="req">*</span></label><input type="text" id="city" autocomplete="address-level2" required></div>
+        <div><label class="f" for="state">State <span class="req">*</span></label><input type="text" id="state" autocomplete="address-level1" value="TX" required></div>
+        <div><label class="f" for="zip">ZIP <span class="req">*</span></label><input type="text" id="zip" autocomplete="postal-code" required></div>
+      </div>
+      <div class="check"><input type="checkbox" id="over18"><label for="over18">I am 18 years of age or older. <span class="req">*</span></label></div>
+      <p class="hint">We do not ask for your Social Security number or date of birth here. You will enter those only on the screening company's secure website if you are approved.</p>
+    </div>
+
+    <div class="form-card">
+      <h2>3. Your story</h2>
+      <label class="f" for="church_history">Your church background: where you have attended, for how long, and your history with KIM Church <span class="req">*</span></label>
+      <textarea id="church_history" maxlength="1500" required></textarea>
+      <label class="f" for="why_serve">Why do you want to serve, and where do you feel called? <span class="req">*</span></label>
+      <textarea id="why_serve" maxlength="1500" required></textarea>
+      <label class="f" for="experience">Relevant experience or skills</label>
+      <textarea id="experience" maxlength="1500"></textarea>
+      <label class="f" for="availability">Your availability</label>
+      <textarea id="availability" maxlength="600" placeholder="For example: Sunday mornings, and Wednesday evenings."></textarea>
+      <div id="sample-wrap" class="hidden">
+        <label class="f" for="sample_link">Link to a video, audio recording or portfolio of your work</label>
+        <input type="url" id="sample_link" maxlength="400" placeholder="https://">
+      </div>
+    </div>
+
+    <div class="form-card">
+      <h2>4. Two references</h2>
+      <p class="hint">Please give two people who know you well and are not related to you. One should be a pastor or ministry leader if you can.</p>
+      <div id="refs"></div>
+    </div>
+
+    <div class="form-card">
+      <h2>5. Statement of Faith</h2>
+      <div class="scrollbox" id="faith"></div>
+      <div class="check"><input type="checkbox" id="faith_affirmed"><label for="faith_affirmed">I have read, and I affirm, KIM Church's Statement of Faith above, and I confess that Jesus Christ is Lord. <span class="req">*</span></label></div>
+    </div>
+
+    <div class="form-card">
+      <h2>6. Tithing</h2>
+      <p class="hint" id="tithe-verse"></p>
+      <div class="check"><input type="checkbox" id="tithe_committed"><label for="tithe_committed" id="tithe-label"></label></div>
+    </div>
+
+    <div class="form-card">
+      <h2>7. Background check disclosure and authorization</h2>
+      <div class="scrollbox" id="bg"></div>
+      <div class="check"><input type="checkbox" id="bg_authorized"><label for="bg_authorized" id="bg-label"></label></div>
+      <label class="f" for="bg_signature">Type your full legal name as your signature <span class="req">*</span></label>
+      <input type="text" id="bg_signature" maxlength="120" autocomplete="off">
+      <p class="hint">Your signature, the date and time, and your device information are saved with your application.</p>
+    </div>
+
+    <div class="form-card hidden" id="child-card">
+      <h2>8. Child safety</h2>
+      <p class="hint">Children are a precious gift from God and we protect them. Anyone who serves children must follow our child safety rules, including never being alone with a child out of sight of others.</p>
+      <div class="check"><input type="checkbox" id="child_safety_ack"><label for="child_safety_ack">I will complete KIM Church's Child Safety Training before I serve, I will follow KIM Church's child safety rules, and I understand that I must report any suspected abuse immediately. <span class="req">*</span></label></div>
+    </div>
+
+    <div class="msg err hidden" id="err" role="alert"></div>
+    <button type="submit" class="btn" id="submit">Submit application</button>
+    <p class="hint" style="margin:14px 0 80px;">Every role is a volunteer role today. Submitting an application is not a promise of a position.</p>
+  </form>
+</main>
+
+<script src="/careers-config.js"></script>
+<script>
+(function () {
+  var C = window.KIM_CAREERS;
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function para(box, arr) { arr.forEach(function (t) { box.appendChild(el('p', null, t)); }); }
+
+  // role list
+  var sel = $('role'); sel.appendChild(el('option', null, 'Choose a role'));
+  sel.firstChild.value = '';
+  C.roles.forEach(function (r) { var o = el('option', null, r.title); o.value = r.id; sel.appendChild(o); });
+  var want = new URLSearchParams(location.search).get('role');
+  if (want && C.roles.some(function (r) { return r.id === want; })) sel.value = want;
+  function current() { return C.roles.filter(function (r) { return r.id === sel.value; })[0] || null; }
+  function onRole() {
+    var r = current();
+    $('qual').classList.toggle('hidden', !r);
+    var ul = $('qual-list'); ul.textContent = '';
+    if (r) r.qualifications.forEach(function (q) { ul.appendChild(el('li', null, q)); });
+    $('training-note').classList.toggle('hidden', !(r && r.requiresTraining));
+    $('child-card').classList.toggle('hidden', !(r && r.requiresTraining));
+    $('sample-wrap').classList.toggle('hidden', !(r && r.sample));
+  }
+  sel.addEventListener('change', onRole); onRole();
+
+  // references
+  [1, 2].forEach(function (i) {
+    var d = el('div'); d.innerHTML = '';
+    var h = el('p', 'lbl', 'Reference ' + i); h.style.cssText = 'font-weight:600;margin-top:14px';
+    d.appendChild(h);
+    var row = el('div', 'row');
+    [['name', 'Name', 'text'], ['relationship', 'How you know them', 'text']].forEach(function (f) {
+      var w = el('div'); var l = el('label', 'f', f[1] + ' *'); l.setAttribute('for', 'ref' + i + f[0]); var inp = el('input'); inp.type = f[2]; inp.id = 'ref' + i + f[0]; inp.maxLength = 120; w.appendChild(l); w.appendChild(inp); row.appendChild(w);
+    });
+    d.appendChild(row);
+    var row2 = el('div', 'row');
+    [['phone', 'Phone *', 'tel'], ['email', 'Email (optional)', 'email']].forEach(function (f) {
+      var w = el('div'); var l = el('label', 'f', f[1]); l.setAttribute('for', 'ref' + i + f[0]); var inp = el('input'); inp.type = f[2]; inp.id = 'ref' + i + f[0]; w.appendChild(l); w.appendChild(inp); row2.appendChild(w);
+    });
+    d.appendChild(row2); $('refs').appendChild(d);
+  });
+
+  // text blocks
+  if (C.faith.ready) C.faith.items.forEach(function (it) {
+    var p = el('p'); var b = el('strong', null, it.title); p.appendChild(b); p.appendChild(document.createTextNode(' (' + it.refs + '): ' + it.text)); $('faith').appendChild(p);
+  });
+  else { $('faith').appendChild(el('p', null, 'The Statement of Faith will appear here.')); $('closed').classList.remove('hidden'); $('submit').disabled = true; }
+  $('tithe-verse').textContent = '"' + C.tithe.verse + '" ' + C.tithe.ref;
+  $('tithe-label').textContent = C.tithe.label;
+  para($('bg'), C.background.paragraphs);
+  $('bg-label').textContent = C.background.label;
+
+  function val(id) { return ($(id).value || '').trim(); }
+  function fail(msg, id) {
+    var e = $('err'); e.textContent = msg; e.classList.remove('hidden'); e.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    if (id && $(id)) $(id).focus(); return false;
+  }
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault(); $('err').classList.add('hidden');
+    var r = current();
+    if (!r) return fail('Please choose a role.', 'role');
+    if (val('full_name').split(/\s+/).length < 2) return fail('Please enter your full legal name (first and last).', 'full_name');
+    if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(val('email'))) return fail('Please enter a valid email address.', 'email');
+    if (val('phone').replace(/\D/g, '').length < 10) return fail('Please enter a phone number with area code.', 'phone');
+    if (!val('street') || !val('city') || !val('state') || !val('zip')) return fail('Please enter your full mailing address.', 'street');
+    if (!$('over18').checked) return fail('You must be 18 or older to apply.', 'over18');
+    if (val('church_history').length < 10) return fail('Please tell us about your church background.', 'church_history');
+    if (val('why_serve').length < 10) return fail('Please tell us why you want to serve.', 'why_serve');
+    var refs = [];
+    for (var i = 1; i <= 2; i++) {
+      var o = { name: val('ref' + i + 'name'), relationship: val('ref' + i + 'relationship'), phone: val('ref' + i + 'phone'), email: val('ref' + i + 'email') };
+      if (!o.name || !o.relationship || o.phone.replace(/\D/g, '').length < 10) return fail('Each reference needs a name, a relationship and a phone number.', 'ref' + i + 'name');
+      refs.push(o);
+    }
+    if (!$('faith_affirmed').checked) return fail('You must affirm the Statement of Faith to apply.', 'faith_affirmed');
+    if (!$('tithe_committed').checked) return fail('You must confirm your commitment to tithe to apply.', 'tithe_committed');
+    if (!$('bg_authorized').checked) return fail('You must authorize the background check to apply.', 'bg_authorized');
+    if (val('bg_signature').toLowerCase() !== val('full_name').toLowerCase()) return fail('Type your full legal name exactly as you entered it above to sign.', 'bg_signature');
+    if (r.requiresTraining && !$('child_safety_ack').checked) return fail('You must agree to the child safety requirements to apply for this role.', 'child_safety_ack');
+
+    var btn = $('submit'); btn.disabled = true; btn.textContent = 'Sending...';
+    fetch('/api/careers?action=apply', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        role_id: r.id, full_name: val('full_name'), email: val('email'), phone: val('phone'),
+        street: val('street'), city: val('city'), state: val('state'), zip: val('zip'), over18: $('over18').checked,
+        church_history: val('church_history'), why_serve: val('why_serve'), experience: val('experience'), availability: val('availability'),
+        sample_link: val('sample_link'), other_areas: val('other_areas'), refs: refs,
+        faith_affirmed: $('faith_affirmed').checked, tithe_committed: $('tithe_committed').checked,
+        bg_authorized: $('bg_authorized').checked, bg_signature: val('bg_signature'),
+        child_safety_ack: $('child_safety_ack').checked, website: val('website'),
+      }),
+    }).then(function (res) { return res.json().then(function (j) { return { ok: res.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { btn.disabled = false; btn.textContent = 'Submit application'; return fail(x.j.error || 'Something went wrong. Please try again.'); }
+        $('form').classList.add('hidden'); $('done').classList.remove('hidden');
+        if (x.j.requiresTraining && x.j.trainingUrl) { $('done-training').classList.remove('hidden'); $('training-link').href = x.j.trainingUrl; }
+        window.scrollTo({ top: 0, behavior: 'smooth' });
+      })
+      .catch(function () { btn.disabled = false; btn.textContent = 'Submit application'; fail('We could not reach the server. Please check your connection and try again.'); });
+  });
+})();
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>

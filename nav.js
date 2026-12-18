@@ -60,7 +60,7 @@
     /* LEFT — LINKS */
     .kim-nav-links { padding-right: 60px; border-right: 1px solid rgba(200,146,42,0.12); }
 
-    .kim-nav-group { margin-bottom: 48px; }
+    .kim-nav-group { margin-bottom: 28px; }
     .kim-nav-group-label {
       font-family: 'DM Sans', sans-serif;
       font-size: 10px; font-weight: 500;
@@ -77,11 +77,11 @@
     .kim-nav-group a {
       display: block;
       font-family: 'Cormorant Garamond', serif;
-      font-size: clamp(28px, 4vw, 42px);
-      font-weight: 600; line-height: 1.15;
+      font-size: clamp(19px, 2.3vw, 26px);
+      font-weight: 400; line-height: 1.15;
       color: rgba(245,237,216,0.55);
       text-decoration: none;
-      padding: 6px 0;
+      padding: 4px 0;
       transition: color 0.2s, transform 0.2s;
       position: relative;
     }
@@ -155,10 +155,9 @@
       max-width: 100%;
     }
     .kim-overlay-footer-left {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 15px; font-weight: 600;
+      font-size: 12px; font-weight: 400;
+      letter-spacing: 0.15em; text-transform: uppercase;
       color: rgba(245,237,216,0.3);
-      letter-spacing: 0.05em;
     }
     .kim-social-links { display: flex; gap: 20px; }
     .kim-social-links a {
@@ -182,7 +181,7 @@
       .kim-nav-links { padding-right: 0; border-right: none; border-bottom: 1px solid rgba(200,146,42,0.12); padding-bottom: 40px; margin-bottom: 40px; }
       .kim-nav-aside { padding-left: 0; }
       .kim-overlay-footer { padding: 20px 24px; }
-      .kim-nav-group a { font-size: clamp(24px, 6vw, 34px); }
+      .kim-nav-group a { font-size: clamp(18px, 5vw, 22px); }
     }
   `;
   document.head.appendChild(style);
@@ -231,6 +230,7 @@
             <a href="/contact" class="${isActive('/contact')}">Contact <em>Us</em></a>
             <a href="/prayer" class="${isActive('/prayer')}">Prayer <em>Request</em></a>
             <a href="/register" class="${isActive('/register')}">Join the <em>Team</em></a>
+            <a href="/careers" class="${isActive('/careers')}">Volunteer <em>Careers</em></a>
             <a href="/weddings" class="${isActive('/weddings')}">Wedding <em>Officiant</em></a>
           </div>
 
@@ -266,10 +266,10 @@
       <div class="kim-overlay-footer">
         <span class="kim-overlay-footer-left">Kingdom Insights Ministries · kim.church</span>
         <div class="kim-social-links">
-          <a href="https://www.youtube.com/@joshuaporo" target="_blank">YouTube</a>
-          <a href="https://www.instagram.com/joshuaporo/" target="_blank">Instagram</a>
-          <a href="https://www.facebook.com/JoshuaPoroII" target="_blank">Facebook</a>
-          <a href="https://www.tiktok.com/@porojosh" target="_blank">TikTok</a>
+          <a href="https://www.youtube.com/@KINGDOMINSIGHTSMINISTRIES" target="_blank">YouTube</a>
+          <a href="https://www.instagram.com/kingdominsightsministries/" target="_blank">Instagram</a>
+          <a href="https://www.facebook.com/KingdomInsightsMinistries" target="_blank">Facebook</a>
+          <a href="https://www.tiktok.com/@kim.church26" target="_blank">TikTok</a>
         </div>
       </div>
     </div>
