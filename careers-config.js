@@ -43,7 +43,7 @@
       "Is 18 years of age or older.",
       "Is a born again believer who affirms KIM Church's Statement of Faith, including that Jesus Christ is Lord.",
       "Commits to tithe as a biblical command.",
-      "Attends KIM Church regularly, in person or online, and is committed to its vision.",
+      "Attends KIM Church in person every Sunday (required) and is committed to its vision.",
       "Agrees to a background check and provides two references.",
       "Serves with a humble, teachable, team spirit and keeps people's confidences.",
     ],
