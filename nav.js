@@ -155,10 +155,9 @@
       max-width: 100%;
     }
     .kim-overlay-footer-left {
-      font-family: 'Cormorant Garamond', serif;
-      font-size: 15px; font-weight: 600;
+      font-size: 12px; font-weight: 400;
+      letter-spacing: 0.15em; text-transform: uppercase;
       color: rgba(245,237,216,0.3);
-      letter-spacing: 0.05em;
     }
     .kim-social-links { display: flex; gap: 20px; }
     .kim-social-links a {
