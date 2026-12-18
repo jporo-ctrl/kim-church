@@ -266,10 +266,10 @@
       <div class="kim-overlay-footer">
         <span class="kim-overlay-footer-left">Kingdom Insights Ministries · kim.church</span>
         <div class="kim-social-links">
-          <a href="https://www.youtube.com/@joshuaporo" target="_blank">YouTube</a>
-          <a href="https://www.instagram.com/joshuaporo/" target="_blank">Instagram</a>
-          <a href="https://www.facebook.com/JoshuaPoroII" target="_blank">Facebook</a>
-          <a href="https://www.tiktok.com/@porojosh" target="_blank">TikTok</a>
+          <a href="https://www.youtube.com/@KINGDOMINSIGHTSMINISTRIES" target="_blank">YouTube</a>
+          <a href="https://www.instagram.com/kingdominsightsministries/" target="_blank">Instagram</a>
+          <a href="https://www.facebook.com/KingdomInsightsMinistries" target="_blank">Facebook</a>
+          <a href="https://www.tiktok.com/@kim.church26" target="_blank">TikTok</a>
         </div>
       </div>
     </div>
