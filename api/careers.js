@@ -16,8 +16,8 @@ const CFG = require('../careers-config.js');
 
 const TABLE = 'kim_volunteer_applications';
 const SITE = 'https://kim.church';
-const FROM = 'KIM Church (Kingdom Insights Ministries) <people@kim.church>';
-const NOTIFY_TO = process.env.CAREERS_NOTIFY_TO || 'people@kim.church';
+const FROM = 'KIM Church (Kingdom Insights Ministries) <serve@kim.church>';
+const NOTIFY_TO = process.env.CAREERS_NOTIFY_TO || 'serve@kim.church';
 const BUCKET = 'kim-resumes';
 const RESUME_MAX = 3 * 1024 * 1024;
 const LINKEDIN_RE = /^https?:\/\/([\w-]+\.)?linkedin\.com\/\S+$/i;
