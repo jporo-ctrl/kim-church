@@ -99,6 +99,15 @@ function receivedEmail(row, role) {
   );
 }
 
+function declinedEmail(row) {
+  return shell(
+    '<h1 ' + H + '>Thank you for applying, ' + esc(firstName(row.full_name)) + '.</h1>' +
+    '<p ' + P + '>Thank you for offering to serve as <strong style="color:#1A1613;">' + esc(row.role_title) + '</strong> at KIM Church. Our leadership prayed over your application and reviewed it carefully.</p>' +
+    '<p ' + P + '>We are not able to move forward with your application at this time. This is not a judgment of you or of your heart to serve. Our needs change as the church grows, and you are welcome to apply again in the future.</p>' +
+    '<p ' + P + '>We would love to keep walking with you. Please join us on Sundays, and if you have any questions, reply to this email.</p>'
+  );
+}
+
 function approvalEmail(row, role) {
   const steps = [
     '<strong style="color:#1A1613;">Watch your inbox for an email from SermonCraft Pro.</strong> It will invite you to sign up and create your account. This is where KIM Church manages volunteer records, schedules and communication, so please complete it as soon as you can.',
@@ -276,6 +285,7 @@ async function adminUpdate(req, res) {
   const patch = {};
   if (typeof b.admin_notes === 'string') patch.admin_notes = clip(b.admin_notes, 4000);
   let sendApproval = false;
+  let sendDecline = false;
   if (b.status) {
     if (['new', 'approved', 'declined'].indexOf(b.status) === -1) return res.status(400).json({ error: 'Unknown status.' });
     const role = roleOf(row.role_id);
@@ -285,6 +295,7 @@ async function adminUpdate(req, res) {
       sendApproval = !row.approval_email_sent_at;
     } else {
       patch.status = b.status; patch.reviewed_at = new Date().toISOString();
+      if (b.status === 'declined') sendDecline = !row.declined_email_sent_at;
     }
   }
   const up = await sb.from(TABLE).update(patch).eq('id', row.id);
@@ -293,6 +304,10 @@ async function adminUpdate(req, res) {
   if (sendApproval) {
     emailSent = await send(row.email, 'Welcome to the team: your next steps', approvalEmail(row, roleOf(row.role_id)));
     if (emailSent) await sb.from(TABLE).update({ approval_email_sent_at: new Date().toISOString() }).eq('id', row.id);
+  }
+  if (sendDecline) {
+    emailSent = await send(row.email, 'An update on your volunteer application', declinedEmail(row));
+    if (emailSent) await sb.from(TABLE).update({ declined_email_sent_at: new Date().toISOString() }).eq('id', row.id);
   }
   return res.status(200).json({ ok: true, emailSent: emailSent });
 }
