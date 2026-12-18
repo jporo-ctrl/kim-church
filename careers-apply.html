@@ -85,7 +85,7 @@
     <div class="form-card">
       <h2>5. Statement of Faith</h2>
       <div class="scrollbox" id="faith"></div>
-      <div class="check"><input type="checkbox" id="faith_affirmed"><label for="faith_affirmed">I have read, and I affirm, KIM Church's Statement of Faith above, including that Jesus Christ is Lord. <span class="req">*</span></label></div>
+      <div class="check"><input type="checkbox" id="faith_affirmed"><label for="faith_affirmed">I have read, and I affirm, KIM Church's Statement of Faith above, and I confess that Jesus Christ is Lord. <span class="req">*</span></label></div>
     </div>
 
     <div class="form-card">
@@ -159,7 +159,9 @@
   });
 
   // text blocks
-  if (C.faith.ready) para($('faith'), C.faith.paragraphs);
+  if (C.faith.ready) C.faith.items.forEach(function (it) {
+    var p = el('p'); var b = el('strong', null, it.title); p.appendChild(b); p.appendChild(document.createTextNode(' (' + it.refs + '): ' + it.text)); $('faith').appendChild(p);
+  });
   else { $('faith').appendChild(el('p', null, 'The Statement of Faith will appear here.')); $('closed').classList.remove('hidden'); $('submit').disabled = true; }
   $('tithe-verse').textContent = '"' + C.tithe.verse + '" ' + C.tithe.ref;
   $('tithe-label').textContent = C.tithe.label;

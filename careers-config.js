@@ -8,11 +8,18 @@
     version: "2026-12-v1",
     passMark: 0.8,
 
-    // The statement of faith people must affirm. Set ready to true once the real text is in paragraphs.
+    // The statement of faith people must affirm (copied from kim.church). Set ready to false to close applications.
     faith: {
-      ready: false,
+      ready: true,
       title: "Statement of Faith",
-      paragraphs: [],
+      items: [
+        { title: "God", refs: "Genesis 1:1, John 1:1-14", text: "We believe in one God, eternally existing in three persons: Father, Son, and Holy Spirit \u2014 Creator of all things and source of all life." },
+        { title: "Jesus Christ", refs: "John 14:6, 1 Corinthians 15:3-4", text: "Jesus Christ is the Son of God, fully God and fully man. He lived sinlessly, died for our sins, and rose on the third day, providing salvation for all who believe." },
+        { title: "Holy Spirit", refs: "Acts 1:8, John 14:26", text: "The Holy Spirit empowers believers for Godly living, equips them with spiritual gifts, and guides them in their walk with Christ." },
+        { title: "The Bible", refs: "2 Timothy 3:16-17", text: "The Bible is the inspired, inerrant Word of God \u2014 authoritative in all matters of faith and practice." },
+        { title: "Salvation", refs: "Ephesians 2:8-9", text: "Salvation is by grace through faith in Jesus Christ alone \u2014 a free gift, not based on works, but on God's love and mercy." },
+        { title: "Eternal Life", refs: "John 3:16, Revelation 20:15", text: "We believe in eternal life with God for all who trust in Jesus Christ, and in the reality of eternal separation from God for those who reject Him." },
+      ],
     },
 
     tithe: {
