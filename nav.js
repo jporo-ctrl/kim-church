@@ -231,6 +231,7 @@
             <a href="/contact" class="${isActive('/contact')}">Contact <em>Us</em></a>
             <a href="/prayer" class="${isActive('/prayer')}">Prayer <em>Request</em></a>
             <a href="/register" class="${isActive('/register')}">Join the <em>Team</em></a>
+            <a href="/careers" class="${isActive('/careers')}">Volunteer <em>Careers</em></a>
             <a href="/weddings" class="${isActive('/weddings')}">Wedding <em>Officiant</em></a>
           </div>
 

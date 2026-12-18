@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Careers Admin | KIM Church</title>
+<meta name="robots" content="noindex, nofollow">
+<link rel="stylesheet" href="/careers.css">
+</head>
+<body>
+<div class="admin">
+  <h1 style="font-size:32px;margin-bottom:4px;">Volunteer applications</h1>
+  <p style="color:var(--muted);">Review each application, then approve or decline. Approving sends the next-steps email from people@kim.church.</p>
+
+  <div id="login">
+    <div class="form-card">
+      <label class="f" for="pw">Admin password</label>
+      <input type="password" id="pw" autocomplete="current-password">
+      <div class="msg err hidden" id="login-err">Incorrect password. Try again.</div>
+      <button class="btn" id="login-btn">Sign in</button>
+    </div>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="tabs" id="tabs"></div>
+    <div class="msg err hidden" id="err"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script src="/careers-config.js"></script>
+<script>
+(function () {
+  var C = window.KIM_CAREERS, PW = '', apps = [], tab = 'new', open = {};
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function role(id) { return C.roles.filter(function (r) { return r.id === id; })[0] || {}; }
+  function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
+  function api(action, method, body) {
+    return fetch('/api/careers?action=' + action, { method: method, headers: { 'x-admin-password': PW, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (r.status === 401) { throw new Error('auth'); } if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); });
+  }
+  function err(m) { var e = $('err'); e.textContent = m; e.classList.toggle('hidden', !m); }
+
+  function login() {
+    PW = $('pw').value;
+    fetch('/api/admin-auth', { method: 'POST', headers: { 'x-admin-password': PW } }).then(function (r) {
+      if (!r.ok) { $('login-err').classList.remove('hidden'); return; }
+      try { sessionStorage.setItem('kim_careers_pw', PW); } catch (e) {}
+      $('login').classList.add('hidden'); $('main').classList.remove('hidden'); load();
+    }).catch(function () { $('login-err').textContent = 'Could not reach the server.'; $('login-err').classList.remove('hidden'); });
+  }
+  $('login-btn').addEventListener('click', login);
+  $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  try { var saved = sessionStorage.getItem('kim_careers_pw'); if (saved) { $('pw').value = saved; login(); } } catch (e) {}
+
+  function load() { api('admin_list', 'GET').then(function (j) { apps = j.applications || []; render(); }).catch(function (e) { if (e.message === 'auth') { try { sessionStorage.removeItem('kim_careers_pw'); } catch (x) {} location.reload(); } else err(e.message); }); }
+
+  function render() {
+    var counts = { new: 0, approved: 0, declined: 0 }; apps.forEach(function (a) { counts[a.status] = (counts[a.status] || 0) + 1; });
+    var tabs = $('tabs'); tabs.textContent = '';
+    [['new', 'New'], ['approved', 'Approved'], ['declined', 'Declined'], ['all', 'All']].forEach(function (t) {
+      var b = el('button', 'tab' + (tab === t[0] ? ' on' : ''), t[1] + (t[0] === 'all' ? ' (' + apps.length + ')' : ' (' + (counts[t[0]] || 0) + ')')); b.addEventListener('click', function () { tab = t[0]; render(); }); tabs.appendChild(b);
+    });
+    var list = $('list'); list.textContent = '';
+    var shown = apps.filter(function (a) { return tab === 'all' || a.status === tab; });
+    if (!shown.length) list.appendChild(el('p', null, 'No applications here yet.'));
+    shown.forEach(function (a) { list.appendChild(card(a)); });
+  }
+
+  function card(a) {
+    var r = role(a.role_id), needsTraining = !!r.requiresTraining;
+    var wrap = el('div', 'app');
+    var h = el('div', 'app-h'); var left = el('div');
+    left.appendChild(el('div', 'who', a.full_name)); left.appendChild(el('div', 'sub', a.role_title + '  |  ' + fmt(a.created_at)));
+    h.appendChild(left);
+    var right = el('div'); right.style.cssText = 'display:flex;gap:6px;flex-wrap:wrap';
+    if (needsTraining) right.appendChild(el('span', 'badge ' + (a.training_completed_at ? 'approved' : 'warn'), a.training_completed_at ? 'Training done' : 'Training needed'));
+    right.appendChild(el('span', 'badge ' + a.status, a.status));
+    h.appendChild(right); wrap.appendChild(h);
+    h.addEventListener('click', function () { open[a.id] = !open[a.id]; render(); });
+    if (!open[a.id]) return wrap;
+
+    var b = el('div', 'app-b'); var dl = el('dl');
+    function row(k, v) { if (v == null || v === '') return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, String(v))); }
+    row('Email', a.email); row('Phone', a.phone); row('Address', [a.street, a.city, a.state, a.zip].filter(Boolean).join(', '));
+    row('Church background', a.church_history); row('Why serve', a.why_serve); row('Experience', a.experience); row('Availability', a.availability); row('Sample link', a.sample_link); row('Other areas', a.other_areas);
+    (a.refs || []).forEach(function (x, i) { row('Reference ' + (i + 1), [x.name, x.relationship, x.phone, x.email].filter(Boolean).join(', ')); });
+    row('Statement of Faith', a.faith_affirmed ? 'Affirmed (version ' + a.faith_version + ')' : 'No');
+    row('Tithe commitment', a.tithe_committed ? 'Committed' : 'No');
+    row('Background check', a.bg_authorized ? 'Authorized. Signed "' + a.bg_signature + '" on ' + fmt(a.bg_signed_at) + (a.bg_ip ? ' from ' + a.bg_ip : '') : 'Not authorized');
+    if (needsTraining) { row('Child safety rules', a.child_safety_ack ? 'Agreed' : 'No'); row('Training', a.training_completed_at ? 'Completed ' + fmt(a.training_completed_at) + ', score ' + a.training_score + ' of 10, signed "' + a.training_signature + '"' : 'Not completed'); }
+    row('Approved', fmt(a.approved_at)); if (a.status === 'approved') row('Approval email', a.approval_email_sent_at ? 'Sent ' + fmt(a.approval_email_sent_at) : 'NOT SENT. Use Resend approval email.');
+    row('SermonCraft Pro invite', a.status === 'approved' ? (a.scp_invite_status || 'pending') : '');
+    b.appendChild(dl);
+
+    var notes = el('textarea'); notes.value = a.admin_notes || ''; notes.placeholder = 'Private notes (only you see these)'; b.appendChild(notes);
+    var acts = el('div', 'acts');
+    function act(label, cls, fn) { var x = el('button', 'btn ' + (cls || ''), label); x.addEventListener('click', function () { x.disabled = true; fn(x); }); acts.appendChild(x); }
+    function done(p) { return p.then(function (j) { err(''); load(); return j; }).catch(function (e) { err(e.message); load(); }); }
+    if (a.status !== 'approved') act('Approve and send next steps', '', function () { done(api('admin_update', 'POST', { id: a.id, status: 'approved', admin_notes: notes.value })).then(function (j) { if (j && j.emailSent === false) err('Approved, but the email could not be sent. Open the application and use Resend approval email.'); }); });
+    if (a.status !== 'declined') act('Decline', 'ghost', function () { if (confirm('Decline ' + a.full_name + '? No email is sent.')) done(api('admin_update', 'POST', { id: a.id, status: 'declined', admin_notes: notes.value })); else render(); });
+    if (a.status !== 'new') act('Move back to New', 'ghost', function () { done(api('admin_update', 'POST', { id: a.id, status: 'new', admin_notes: notes.value })); });
+    act('Save notes', 'ghost', function () { done(api('admin_update', 'POST', { id: a.id, admin_notes: notes.value })); });
+    if (needsTraining && !a.training_completed_at) act('Resend training link', 'ghost', function () { done(api('admin_resend_training', 'POST', { id: a.id })).then(function () { alert('Training link sent to ' + a.email); }); });
+    if (a.status === 'approved') act('Resend approval email', 'ghost', function () { done(api('admin_resend_approval', 'POST', { id: a.id })).then(function () { alert('Email sent to ' + a.email); }); });
+    b.appendChild(acts); wrap.appendChild(b); return wrap;
+  }
+})();
+</script>
+</body>
+</html>

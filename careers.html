@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Serve With Us | KIM Church (Kingdom Insights Ministries)</title>
+<meta name="description" content="Volunteer roles at KIM Church in Bedford, Texas: worship, children's ministry, hospitality, pastoral care, administration and creative arts. See what each role requires and apply.">
+<link rel="stylesheet" href="/careers.css">
+</head>
+<body>
+<header class="hero">
+  <p class="eyebrow">Kingdom Insights Ministries</p>
+  <h1>Serve <em>with us</em></h1>
+  <p>There is a place for everyone who is called to build. See where God may be calling you to serve.</p>
+</header>
+
+<main class="wrap">
+  <div class="notice" id="notice"></div>
+
+  <section class="section">
+    <h2>How it <em>works</em></h2>
+    <ol class="steps">
+      <li><strong>Choose a role</strong> below and read what it requires.</li>
+      <li><strong>Apply.</strong> Tell us about yourself, affirm our Statement of Faith, and authorize a background check.</li>
+      <li><strong>Children's ministry only:</strong> complete our Child Safety Training.</li>
+      <li><strong>We pray and review.</strong> If you are approved, we email you your next steps.</li>
+      <li><strong>Get set up.</strong> You complete your background check and create your SermonCraft Pro account, where we manage volunteers.</li>
+    </ol>
+  </section>
+
+  <section class="section">
+    <h2>Every <em>volunteer</em></h2>
+    <p>Whatever the role, every volunteer at KIM Church:</p>
+    <ul class="checks" id="common"></ul>
+  </section>
+
+  <section id="roles"></section>
+
+  <section class="foot">
+    <p>Questions? Email <a href="mailto:people@kim.church">people@kim.church</a> or call 682-445-7272.</p>
+    <p>KIM Church (Kingdom Insights Ministries) is an independent community church serving the Hurst, Euless and Bedford area.</p>
+  </section>
+</main>
+
+<script src="/careers-config.js"></script>
+<script>
+(function () {
+  var C = window.KIM_CAREERS;
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  var notice = document.getElementById('notice');
+  var b = el('strong', null, 'Volunteer roles. '); notice.appendChild(b); notice.appendChild(document.createTextNode(C.volunteerNotice));
+  var common = document.getElementById('common');
+  C.common.forEach(function (t) { common.appendChild(el('li', null, t)); });
+  var roles = document.getElementById('roles');
+  C.teams.forEach(function (team) {
+    var list = C.roles.filter(function (r) { return r.team === team; });
+    if (!list.length) return;
+    var wrap = el('div', 'team'); wrap.appendChild(el('h3', null, team));
+    list.forEach(function (r) {
+      var card = el('div', 'card'); card.id = r.id;
+      if (r.requiresTraining) card.appendChild(el('div', 'tag', 'Requires Child Safety Training'));
+      card.appendChild(el('h4', null, r.title));
+      card.appendChild(el('p', 'sum', r.summary));
+      card.appendChild(el('div', 'lbl', 'Required qualifications'));
+      var ul = el('ul', 'checks'); r.qualifications.forEach(function (q) { ul.appendChild(el('li', null, q)); }); card.appendChild(ul);
+      card.appendChild(el('p', 'meta', 'Time: ' + r.time));
+      var a = el('a', 'btn', 'Apply for this role'); a.href = '/careers-apply?role=' + encodeURIComponent(r.id); card.appendChild(a);
+      wrap.appendChild(card);
+    });
+    roles.appendChild(wrap);
+  });
+  if (location.hash) { var t = document.getElementById(location.hash.slice(1)); if (t) t.scrollIntoView(); }
+})();
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>

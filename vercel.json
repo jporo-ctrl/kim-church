@@ -1,12 +1,13 @@
 {
   "cleanUrls": true,
   "trailingSlash": false,
-  "functions": { "api/fund.js": { "includeFiles": "campaign.html" } },
+  "functions": { "api/fund.js": { "includeFiles": "campaign.html" }, "api/careers.js": { "includeFiles": "careers-config.js" } },
   "rewrites": [
     { "source": "/campaign/:slug", "destination": "/api/fund?action=page&slug=:slug" },
     { "source": "/generosity/home", "destination": "/api/fund?action=page&slug=a-home-for-kim-church" }
   ],
   "redirects": [
+    { "source": "/volunteer", "destination": "/careers", "permanent": false },
     {
       "source": "/checkin",
       "destination": "/children-checkin"
