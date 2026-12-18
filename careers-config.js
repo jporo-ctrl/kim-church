@@ -6,6 +6,9 @@
 })(typeof self !== "undefined" ? self : this, function () {
   return {
     version: "2026-12-v1",
+    // SermonCraft Pro accounts that own the KIM Church team. The first one that belongs to a church named like KIM is used.
+    scpOwnerEmails: ["joshuaporo@gmail.com", "jporo@kim.church"],
+    scpAppUrl: "https://app.sermoncraftpro.com",
     passMark: 0.8,
 
     // The statement of faith people must affirm (copied from kim.church). Set ready to false to close applications.

@@ -10,7 +10,7 @@
 <body>
 <div class="admin">
   <h1 style="font-size:32px;margin-bottom:4px;">Volunteer applications</h1>
-  <p style="color:var(--muted);">Review each application, then approve or decline. Approving sends the next-steps email from people@kim.church.</p>
+  <p style="color:var(--muted);">Review each application, then approve or decline. Approving sends the next-steps email from serve@kim.church.</p>
 
   <div id="login">
     <div class="form-card">
@@ -84,7 +84,7 @@
     var b = el('div', 'app-b'); var dl = el('dl');
     function row(k, v) { if (v == null || v === '') return; dl.appendChild(el('dt', null, k)); dl.appendChild(el('dd', null, String(v))); }
     row('Email', a.email); row('Phone', a.phone); row('Address', [a.street, a.city, a.state, a.zip].filter(Boolean).join(', '));
-    row('Church background', a.church_history); row('Why serve', a.why_serve); row('Experience', a.experience); row('Availability', a.availability); row('Sample link', a.sample_link); row('Other areas', a.other_areas);
+    row('Church background', a.church_history); row('Why serve', a.why_serve); row('Experience', a.experience); row('Availability', a.availability); row('Sample link', a.sample_link); row('LinkedIn', a.linkedin_url); row('Other areas', a.other_areas);
     (a.refs || []).forEach(function (x, i) { row('Reference ' + (i + 1), [x.name, x.relationship, x.phone, x.email].filter(Boolean).join(', ')); });
     row('Statement of Faith', a.faith_affirmed ? 'Affirmed (version ' + a.faith_version + ')' : 'No');
     row('Tithe commitment', a.tithe_committed ? 'Committed' : 'No');
@@ -98,11 +98,13 @@
     var acts = el('div', 'acts');
     function act(label, cls, fn) { var x = el('button', 'btn ' + (cls || ''), label); x.addEventListener('click', function () { x.disabled = true; fn(x); }); acts.appendChild(x); }
     function done(p) { return p.then(function (j) { err(''); load(); return j; }).catch(function (e) { err(e.message); load(); }); }
-    if (a.status !== 'approved') act('Approve and send next steps', '', function () { done(api('admin_update', 'POST', { id: a.id, status: 'approved', admin_notes: notes.value })).then(function (j) { if (j && j.emailSent === false) err('Approved, but the email could not be sent. Open the application and use Resend approval email.'); }); });
-    if (a.status !== 'declined') act('Decline', 'ghost', function () { if (confirm('Decline ' + a.full_name + '? No email is sent.')) done(api('admin_update', 'POST', { id: a.id, status: 'declined', admin_notes: notes.value })); else render(); });
+    if (a.has_resume) act('Open resume', 'ghost', function (x) { fetch('/api/careers?action=admin_resume&id=' + encodeURIComponent(a.id), { headers: { 'x-admin-password': PW } }).then(function (r) { return r.json(); }).then(function (j) { x.disabled = false; if (j.url) window.open(j.url, '_blank'); else err(j.error || 'Could not open the resume.'); }).catch(function () { x.disabled = false; err('Could not open the resume.'); }); });
+    if (a.status !== 'approved') act('Approve and send next steps', '', function () { done(api('admin_update', 'POST', { id: a.id, status: 'approved', admin_notes: notes.value })).then(function (j) { if (j && j.emailSent === false) err('Approved, but the email could not be sent. Open the application and use Resend approval email.'); else if (j && j.scp && j.scp.status !== 'invited' && j.scp.status !== 'linked') err('Approved. SermonCraft Pro: ' + j.scp.note); }); });
+    if (a.status !== 'declined') act('Decline', 'ghost', function () { if (confirm('Decline ' + a.full_name + '? A kind email is sent to let them know. This cannot be unsent.')) done(api('admin_update', 'POST', { id: a.id, status: 'declined', admin_notes: notes.value })); else render(); });
     if (a.status !== 'new') act('Move back to New', 'ghost', function () { done(api('admin_update', 'POST', { id: a.id, status: 'new', admin_notes: notes.value })); });
     act('Save notes', 'ghost', function () { done(api('admin_update', 'POST', { id: a.id, admin_notes: notes.value })); });
     if (needsTraining && !a.training_completed_at) act('Resend training link', 'ghost', function () { done(api('admin_resend_training', 'POST', { id: a.id })).then(function () { alert('Training link sent to ' + a.email); }); });
+    if (a.status === 'approved') act('Resend SermonCraft Pro invite', 'ghost', function () { done(api('admin_resend_scp', 'POST', { id: a.id })).then(function () { alert('SermonCraft Pro sign-up email sent to ' + a.email); }); });
     if (a.status === 'approved') act('Resend approval email', 'ghost', function () { done(api('admin_resend_approval', 'POST', { id: a.id })).then(function () { alert('Email sent to ' + a.email); }); });
     b.appendChild(acts); wrap.appendChild(b); return wrap;
   }
