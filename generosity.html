@@ -425,7 +425,7 @@ async function handleGive() {
   if (!amount || amount < 1) { errorEl.textContent = 'Please enter a gift amount.'; errorEl.style.display = 'block'; return; }
   if (!firstName) { errorEl.textContent = 'Please enter your first name.'; errorEl.style.display = 'block'; return; }
   if (!email) { errorEl.textContent = 'Please enter your email address.'; errorEl.style.display = 'block'; return; }
-  if (!phone || phone.replace(/\D/g, '').length < 10) { errorBanner.textContent = 'Please enter your phone number.'; errorBanner.style.display = 'block'; return; }
+  if (!phone || phone.replace(/\D/g, '').length < 10) { errorEl.textContent = 'Please enter your phone number.'; errorEl.style.display = 'block'; return; }
 
   let finalAmount = amount;
   if (coverFees) finalAmount = Math.round(((amount + 0.30) / (1 - 0.029)) * 100) / 100;

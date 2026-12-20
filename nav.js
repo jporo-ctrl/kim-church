@@ -237,6 +237,7 @@
           <div class="kim-nav-group">
             <p class="kim-nav-group-label">Give</p>
             <a href="/generosity" class="${isActive('/generosity')}">Generosity</a>
+            <a href="/partner" class="${isActive('/partner')}">Founding <em>Partners</em></a>
             <a href="/give" class="${isActive('/give')}">Give <em>Now</em></a>
             <a href="/my-giving" class="${isActive('/my-giving')}">My <em>Giving</em></a>
             <a href="/equipment" class="${isActive('/equipment')}">Instrument <em>Needs</em></a>
