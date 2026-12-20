@@ -183,13 +183,13 @@
     <p class="fees"><input type="checkbox" id="coverFees"><label for="coverFees">I'll cover the card processing fees so 100% of my gift reaches KIM Church.</label></p>
     <button class="go" id="goBtn" type="submit">Become a partner</button>
     <p class="err" id="err" role="alert"></p>
-    <p class="fine">Secure payment by Stripe. You receive an email receipt, and you can change or stop your gift at any time at kim.church/my-giving or by writing to give@kim.church.</p>
+    <p class="fine">Secure payment by Stripe. You receive an email receipt, and your gift repeats every week or month until you cancel it. Manage it at kim.church/my-giving or by writing to give@kim.church.</p>
   </form>
   </div>
   <div class="thanks" id="thanks" role="status" tabindex="-1">
     <h2>Welcome, Partner</h2>
     <p id="thanksMsg"></p>
-    <p class="fine">A receipt is on its way to your email. Manage your gift any time at <a href="/my-giving">kim.church/my-giving</a>.</p>
+    <p class="fine">A receipt is on its way to your email. Manage your gift at <a href="/my-giving">kim.church/my-giving</a>.</p>
   </div>
 
   <h2>Your Time Matters Too</h2>
@@ -250,7 +250,7 @@
     var t = total(c);
     var yearly = c.per === 'week' ? t * 52 : t * 12;
     var shown = (t % 1 === 0) ? t.toLocaleString() : t.toFixed(2);
-    summary.innerHTML = 'You will give <strong>$' + shown + ' every ' + c.per + '</strong>.<small>About $' + Math.round(yearly).toLocaleString() + ' over a year. Stop any time.</small>';
+    summary.innerHTML = 'You will give <strong>$' + shown + ' every ' + c.per + '</strong>.<small>About $' + Math.round(yearly).toLocaleString() + ' over a year.</small>';
     syncStripe();
   }
   radios.forEach(function (r) { r.addEventListener('change', render); });
