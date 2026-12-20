@@ -77,11 +77,12 @@ module.exports = async function handler(req, res) {
     const firstName = full_name.trim().split(' ')[0];
     const amountFmt = parseFloat(amount).toFixed(2);
     const freqLabel = ({ weekly: 'weekly', 'bi-weekly': 'every 2 weeks', monthly: 'monthly' })[frequency] || 'one-time';
+    const isPartner = /^partner/i.test(String(tier || ''));
 
     await resend.emails.send({
       from: 'Kingdom Insights Ministries <give@kim.church>',
       to: email,
-      subject: 'Thank you for your gift to KIM',
+      subject: isPartner ? 'Welcome, founding partner of KIM Church' : 'Thank you for your gift to KIM',
       html: `<div style="font-family:Georgia,serif;max-width:560px;margin:0 auto;color:#1A1613;background-color:#ffffff;">
         <div style="background:#ffffff;padding:24px 24px 16px;text-align:center;border-bottom:3px solid #C8922A;margin-bottom:32px;">
           <img src="https://kim.church/kim-logo-email.png" alt="Kingdom Insights Ministries" style="height:60px;">
@@ -89,7 +90,7 @@ module.exports = async function handler(req, res) {
         <div style="padding:0 24px 24px;">
           <p style="font-size:11px;letter-spacing:0.2em;text-transform:uppercase;color:#C8922A;margin-bottom:24px;">Kingdom Insights Ministries</p>
           <h1 style="font-size:32px;font-weight:600;line-height:1.2;margin-bottom:16px;">Thank you, ${firstName}.</h1>
-          <p style="font-size:16px;line-height:1.8;color:#6B6560;">Your gift of <strong style="color:#1A1613;">$${amountFmt}</strong> (${freqLabel}) has been received. You are writing your name into the foundation of something God is building.</p>
+          <p style="font-size:16px;line-height:1.8;color:#6B6560;">Your gift of <strong style="color:#1A1613;">$${amountFmt}</strong> (${freqLabel}) has been received. You are writing your name into the foundation of something God is building.</p>${isPartner ? '<p style="font-size:16px;line-height:1.8;color:#6B6560;">You are now a <strong style="color:#1A1613;">founding partner</strong> of KIM Church. Thank you for standing with us from the very beginning.</p>' : ''}
           <div style="margin:32px 0;padding:24px;background:#FBF4E8;border-left:3px solid #C8922A;">
             <p style="font-size:14px;font-style:italic;color:#6B6560;line-height:1.7;margin:0;">"Each of you should give what you have decided in your heart to give — not reluctantly or under compulsion, for God loves a cheerful giver." — 2 Corinthians 9:7</p>
           </div>
@@ -103,7 +104,7 @@ module.exports = async function handler(req, res) {
     await resend.emails.send({
       from: 'KIM Giving <give@kim.church>',
       to: 'give@kim.church',
-      subject: `New gift: $${amountFmt} from ${full_name}`,
+      subject: `${isPartner ? 'New PARTNER' : 'New gift'}: $${amountFmt} from ${full_name}`,
       html: `<div style="font-family:sans-serif;max-width:480px;margin:0 auto;padding:32px 24px;">
         <h2 style="color:#C8922A;">New Gift Received</h2>
         <table style="width:100%;font-size:14px;">
