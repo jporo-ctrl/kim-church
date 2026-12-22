@@ -67,6 +67,19 @@
         time: "Sundays, plus about 5 hours a week during the week.",
       },
       {
+        id: "outreach-pastor", team: "Pastoral and Administration", title: "Outreach Pastor",
+        summary: "Leads KIM Church's outreach in Bedford and the Hurst, Euless and Bedford area, helping us reach, invite and welcome new people.",
+        qualifications: [
+          "A mature believer with a heart for evangelism and a proven record of faithful service in a local church.",
+          "Experience leading or taking part in outreach, such as street evangelism, community events, invitation campaigns or guest follow-up.",
+          "Able to share the gospel clearly and respectfully, and to train, organize and encourage volunteers.",
+          "Follows up with new contacts and guests with care and keeps simple, accurate records.",
+          "Ministry training, ordination or ministry experience, with a pastor or ministry leader who can recommend you as a reference.",
+          "Walks in integrity at home, at work and online, and submits to the leadership of the church.",
+        ],
+        time: "Sundays, plus about 5 hours a week for outreach events and follow-up.",
+      },
+      {
         id: "church-admin", team: "Pastoral and Administration", title: "Church Administrator",
         summary: "Keeps the ministry organized: records, schedules, communication, volunteer coordination and follow-up with visitors.",
         qualifications: [
@@ -124,6 +137,19 @@
         time: "Sunday mornings, plus one rehearsal a week.",
       },
       {
+        id: "sound-engineer", team: "Worship, Sound and Media", title: "Sound Engineer",
+        summary: "Runs the sound system so the worship, the message and every voice are clear and balanced each Sunday.",
+        qualifications: [
+          "Hands-on experience running a mixing console, microphones, monitors and a PA system, in a church or live-event setting.",
+          "Able to set up and pack down equipment, run a sound check, and fix common problems such as feedback and dropouts quickly and calmly.",
+          "A good ear for a clean, balanced mix, with control over volume for a shared meeting space.",
+          "Works well with the worship leader and the pastor, and follows cues during the service.",
+          "Dependable for Sunday mornings, from setup to the end of the service, and for one rehearsal a week.",
+        ],
+        sample: true,
+        time: "Sunday mornings, from setup to the end of the service, plus one rehearsal a week.",
+      },
+      {
         id: "childrens-teacher", team: "Children's Ministry", title: "Children's Teacher",
         summary: "Teaches the Bible to children in a safe, joyful classroom and helps every child feel loved and known.",
         qualifications: [
@@ -161,7 +187,7 @@
       },
       {
         id: "other", team: "More Ways to Serve", title: "Other Ways to Serve",
-        summary: "Sound and media, ushers, intercessors, small group leaders, outreach and many more. If you feel called to serve in a way not listed here, tell us.",
+        summary: "Ushers, intercessors, small group leaders and many more. If you feel called to serve in a way not listed here, tell us.",
         qualifications: [
           "Tell us in your application where you feel called to serve and what you bring.",
           "Every volunteer meets the requirements listed under Every volunteer.",
