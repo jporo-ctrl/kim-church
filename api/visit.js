@@ -8,7 +8,7 @@ const { createClient } = require('@supabase/supabase-js');
 const { Resend } = require('resend');
 
 // ---- The few things you may want to change. ----
-const SERVICE_TIMES = '';                       // Example: 'Sundays at 10:30 AM'. While empty, the page and the email simply leave the time line out.
+const SERVICE_TIMES = ['Sundays, 10:00 AM to 12:00 PM', 'Thursdays, 9:00 PM to 9:30 PM, on WhatsApp'];   // One line per service. Use [] to hide the times.
 const ADDRESS = ['1903 Central Dr, #202', 'Bedford, TX 76021'];
 const PHONE = '682-445-7272';
 const FROM = 'KIM Church (Kingdom Insights Ministries) <people@kim.church>';
@@ -68,7 +68,8 @@ function welcomeEmail(row) {
   return shell(
     '<h1 style="font-size:26px;margin:0 0 16px;">Welcome, ' + esc(firstName(row.full_name)) + '.</h1>' +
     '<p ' + P + '>Thank you for visiting KIM Church. We are so glad you came, and we would love to get to know you.</p>' +
-    '<p ' + P + '><strong>Where we meet</strong><br>' + ADDRESS.map(esc).join('<br>') + (SERVICE_TIMES ? '<br>' + esc(SERVICE_TIMES) : '') + '</p>' +
+    '<p ' + P + '><strong>Where we meet</strong><br>' + ADDRESS.map(esc).join('<br>') + '</p>' +
+    (SERVICE_TIMES.length ? '<p ' + P + '><strong>When we gather</strong><br>' + SERVICE_TIMES.map(esc).join('<br>') + '</p>' : '') +
     '<p ' + P + '>If you have a question, or something you would like us to pray about with you, just reply to this email or call us at ' + esc(PHONE) + '.</p>' +
     '<p ' + P + '>We hope to see you again soon.</p>' +
     '<p ' + P + '>The KIM Church family</p>'

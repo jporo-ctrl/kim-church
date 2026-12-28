@@ -22,7 +22,8 @@ a { color: var(--gold); }
 .card h2 em { font-style: italic; color: var(--gold); }
 .card p { color: var(--muted); font-size: 16px; line-height: 1.8; margin-bottom: 10px; }
 .where { font-size: 20px; line-height: 1.6; color: var(--ink); margin: 6px 0 14px; }
-.where .time { display: block; color: var(--gold); font-weight: 600; margin-top: 4px; }
+.where .time { display: block; color: var(--gold); font-weight: 600; margin-top: 10px; }
+.where .tline { display: block; }
 .links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
 .links .btn { flex: 1 1 210px; text-align: center; }
 .btn { display: inline-block; background: var(--gold); color: var(--deep); border: 0; padding: 14px 28px; font: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-decoration: none; cursor: pointer; }
@@ -122,7 +123,8 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outl
 
   // The service time and the "how did you hear" choices come from the server, so they are changed in one place.
   fetch('/api/visit?action=info').then(function (r) { return r.json(); }).then(function (c) {
-    if (c.service_times) { var t = $('time'); t.textContent = c.service_times; t.classList.remove('hidden'); }
+    var times = [].concat(c.service_times || []).filter(Boolean);
+    if (times.length) { var t = $('time'); times.forEach(function (line) { var s = document.createElement('span'); s.className = 'tline'; s.textContent = line; t.appendChild(s); }); t.classList.remove('hidden'); }
     var sel = $('heard_from');
     (c.heard || []).forEach(function (h) { var o = document.createElement('option'); o.value = h; o.textContent = h; sel.appendChild(o); });
   }).catch(function () { /* the card still works without these */ });
