@@ -7,6 +7,7 @@
     { "source": "/generosity/home", "destination": "/api/fund?action=page&slug=a-home-for-kim-church" }
   ],
   "redirects": [
+    { "source": "/visit", "destination": "/visitor", "permanent": false },
     { "source": "/volunteer", "destination": "/careers", "permanent": false },
     {
       "source": "/checkin",
