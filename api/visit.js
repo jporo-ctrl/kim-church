@@ -9,6 +9,7 @@ const { Resend } = require('resend');
 
 // ---- The few things you may want to change. ----
 const SERVICE_TIMES = ['Sundays, 10:00 AM to 12:00 PM', 'Thursdays, 9:00 PM to 9:30 PM, on WhatsApp'];   // One line per service. Use [] to hide the times.
+const WHATSAPP = 'https://chat.whatsapp.com/GrnuXvWuFhQ9LZ7qBsGtuq';   // Thursday online meeting. Use '' to hide the button.
 const ADDRESS = ['1903 Central Dr, #202', 'Bedford, TX 76021'];
 const PHONE = '682-445-7272';
 const FROM = 'KIM Church (Kingdom Insights Ministries) <people@kim.church>';
@@ -70,6 +71,7 @@ function welcomeEmail(row) {
     '<p ' + P + '>Thank you for visiting KIM Church. We are so glad you came, and we would love to get to know you.</p>' +
     '<p ' + P + '><strong>Where we meet</strong><br>' + ADDRESS.map(esc).join('<br>') + '</p>' +
     (SERVICE_TIMES.length ? '<p ' + P + '><strong>When we gather</strong><br>' + SERVICE_TIMES.map(esc).join('<br>') + '</p>' : '') +
+    (WHATSAPP ? '<p ' + P + '>To join the Thursday meeting on WhatsApp, <a href="' + esc(WHATSAPP) + '">tap here to join the group</a>.</p>' : '') +
     '<p ' + P + '>If you have a question, or something you would like us to pray about with you, just reply to this email or call us at ' + esc(PHONE) + '.</p>' +
     '<p ' + P + '>We hope to see you again soon.</p>' +
     '<p ' + P + '>The KIM Church family</p>'
@@ -149,7 +151,7 @@ async function submit(req, res) {
 
 function info(req, res) {
   res.setHeader('Cache-Control', 'public, s-maxage=60, stale-while-revalidate=300');
-  return res.status(200).json({ service_times: SERVICE_TIMES, address: ADDRESS, phone: PHONE, heard: HEARD });
+  return res.status(200).json({ service_times: SERVICE_TIMES, whatsapp: WHATSAPP, address: ADDRESS, phone: PHONE, heard: HEARD });
 }
 
 async function adminList(req, res) {

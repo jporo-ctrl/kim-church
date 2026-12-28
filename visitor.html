@@ -69,6 +69,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outl
     <div class="links">
       <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=1903+Central+Dr+%23202+Bedford+TX+76021" target="_blank" rel="noopener">Get directions</a>
       <a class="btn ghost" href="tel:+16824457272">Call 682-445-7272</a>
+      <a class="btn ghost hidden" id="wa" href="#" target="_blank" rel="noopener">Join Thursday on WhatsApp</a>
     </div>
   </section>
 
@@ -125,6 +126,7 @@ input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outl
   fetch('/api/visit?action=info').then(function (r) { return r.json(); }).then(function (c) {
     var times = [].concat(c.service_times || []).filter(Boolean);
     if (times.length) { var t = $('time'); times.forEach(function (line) { var s = document.createElement('span'); s.className = 'tline'; s.textContent = line; t.appendChild(s); }); t.classList.remove('hidden'); }
+    if (c.whatsapp) { var w = $('wa'); w.href = c.whatsapp; w.classList.remove('hidden'); }
     var sel = $('heard_from');
     (c.heard || []).forEach(function (h) { var o = document.createElement('option'); o.value = h; o.textContent = h; sel.appendChild(o); });
   }).catch(function () { /* the card still works without these */ });
