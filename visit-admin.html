@@ -1,0 +1,124 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Visitors | KIM Church</title>
+<meta name="robots" content="noindex, nofollow">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --gold: #C8922A; --gold-light: #E8B84B; --gold-pale: #FBF4E8; --deep: #0D0D0D; --ink: #1A1613; --parchment: #FAF7F2; --muted: #6B6560; --border: rgba(200,146,42,0.25); --err: #B3261E; }
+body { font-family: Optima, Marcellus, Candara, sans-serif; background: var(--parchment); color: var(--ink); line-height: 1.6; }
+.admin { max-width: 900px; margin: 0 auto; padding: 100px 16px 80px; text-align: left; }
+h1 { font-size: 32px; margin-bottom: 4px; }
+.sub { color: var(--muted); }
+.box { background: #fff; border: 1px solid var(--border); padding: 20px; margin: 16px 0; }
+input[type=password] { width: 100%; padding: 12px; border: 1px solid #d9cfbd; font: inherit; font-size: 16px; margin: 6px 0 12px; }
+.btn { background: var(--gold); color: var(--deep); border: 0; padding: 10px 18px; font: inherit; font-size: 14px; font-weight: 600; cursor: pointer; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+.btn:disabled { opacity: .55; }
+.tabs { display: flex; gap: 8px; flex-wrap: wrap; margin: 16px 0; }
+.tab { padding: 9px 16px; border: 1px solid var(--border); background: #fff; font: inherit; font-size: 14px; cursor: pointer; }
+.tab.on { background: var(--deep); color: var(--gold-light); border-color: var(--deep); }
+.srcs { display: flex; gap: 8px; flex-wrap: wrap; margin: 6px 0 14px; }
+.chip { font-size: 13px; padding: 4px 10px; background: var(--gold-pale); border: 1px solid var(--border); }
+.v { background: #fff; border: 1px solid var(--border); padding: 14px 16px; margin-bottom: 10px; }
+.v.done { opacity: .72; }
+.v .top { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; align-items: baseline; }
+.v .who { font-weight: 600; font-size: 18px; }
+.v .when { font-size: 13px; color: var(--muted); }
+.v dl { display: grid; grid-template-columns: 130px 1fr; gap: 4px 12px; margin: 10px 0; font-size: 14px; }
+.v dt { color: var(--muted); }
+.v dd { word-break: break-word; white-space: pre-wrap; }
+.err { background: #FCEBEA; border-left: 4px solid var(--err); color: #5f1410; padding: 12px 14px; margin: 10px 0; font-size: 14px; }
+.hidden { display: none !important; }
+@media (max-width: 600px) { .v dl { grid-template-columns: 1fr; } }
+</style>
+</head>
+<body>
+<div class="admin">
+  <h1>First-time visitors</h1>
+  <p class="sub">Everyone who sent the card at kim.church/visit. Mark each person once you have said hello.</p>
+
+  <div id="login" class="box">
+    <label for="pw">Admin password</label>
+    <input type="password" id="pw" autocomplete="current-password">
+    <div class="err hidden" id="login-err">Incorrect password. Try again.</div>
+    <button class="btn" id="login-btn">Sign in</button>
+  </div>
+
+  <div id="main" class="hidden">
+    <div class="tabs" id="tabs"></div>
+    <div class="srcs" id="srcs"></div>
+    <div class="err hidden" id="err"></div>
+    <div id="list"></div>
+  </div>
+</div>
+
+<script>
+(function () {
+  var PW = '', visitors = [], tab = 'new';
+  function $(id) { return document.getElementById(id); }
+  function el(tag, cls, text) { var e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; }
+  function fmt(d) { return d ? new Date(d).toLocaleString('en-US', { timeZone: 'America/Chicago', month: 'short', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) : ''; }
+  function api(action, method, body) {
+    return fetch('/api/visit?action=' + action, { method: method, headers: { 'x-admin-password': PW, 'Content-Type': 'application/json' }, body: body ? JSON.stringify(body) : undefined })
+      .then(function (r) { return r.json().then(function (j) { if (r.status === 401) throw new Error('auth'); if (!r.ok) throw new Error(j.error || 'Something went wrong.'); return j; }); });
+  }
+  function err(m) { var e = $('err'); e.textContent = m || ''; e.classList.toggle('hidden', !m); }
+
+  function login() {
+    PW = $('pw').value;
+    fetch('/api/admin-auth', { method: 'POST', headers: { 'x-admin-password': PW } }).then(function (r) {
+      if (!r.ok) { $('login-err').classList.remove('hidden'); return; }
+      try { sessionStorage.setItem('kim_visit_pw', PW); } catch (e) {}
+      $('login').classList.add('hidden'); $('main').classList.remove('hidden'); load();
+    }).catch(function () { $('login-err').textContent = 'Could not reach the server.'; $('login-err').classList.remove('hidden'); });
+  }
+  $('login-btn').addEventListener('click', login);
+  $('pw').addEventListener('keydown', function (e) { if (e.key === 'Enter') login(); });
+  try { var saved = sessionStorage.getItem('kim_visit_pw'); if (saved) { $('pw').value = saved; login(); } } catch (e) {}
+
+  function load() {
+    api('admin_list', 'GET').then(function (j) { visitors = j.visitors || []; err(''); render(); })
+      .catch(function (e) { if (e.message === 'auth') { try { sessionStorage.removeItem('kim_visit_pw'); } catch (x) {} location.reload(); } else err(e.message); });
+  }
+
+  function render() {
+    var open = visitors.filter(function (v) { return !v.contacted_at; }).length;
+    var tabs = $('tabs'); tabs.textContent = '';
+    [['new', 'Not yet contacted (' + open + ')'], ['done', 'Contacted (' + (visitors.length - open) + ')'], ['all', 'All (' + visitors.length + ')']].forEach(function (t) {
+      var b = el('button', 'tab' + (tab === t[0] ? ' on' : ''), t[1]); b.addEventListener('click', function () { tab = t[0]; render(); }); tabs.appendChild(b);
+    });
+    var counts = {}; visitors.forEach(function (v) { counts[v.src] = (counts[v.src] || 0) + 1; });
+    var srcs = $('srcs'); srcs.textContent = '';
+    Object.keys(counts).sort(function (a, b) { return counts[b] - counts[a]; }).forEach(function (k) { srcs.appendChild(el('span', 'chip', 'Came from ' + k + ': ' + counts[k])); });
+    var list = $('list'); list.textContent = '';
+    var shown = visitors.filter(function (v) { return tab === 'all' || (tab === 'new' ? !v.contacted_at : !!v.contacted_at); });
+    if (!shown.length) list.appendChild(el('p', 'sub', tab === 'new' ? 'No one is waiting. Nice work.' : 'No visitors here yet.'));
+    shown.forEach(function (v) { list.appendChild(card(v)); });
+  }
+
+  function card(v) {
+    var w = el('div', 'v' + (v.contacted_at ? ' done' : ''));
+    var top = el('div', 'top'); top.appendChild(el('div', 'who', v.full_name)); top.appendChild(el('div', 'when', fmt(v.created_at))); w.appendChild(top);
+    var dl = el('dl');
+    function row(k, val, href) {
+      if (!val) return; dl.appendChild(el('dt', null, k));
+      var dd = el('dd'); if (href) { var a = el('a', null, val); a.href = href; dd.appendChild(a); } else dd.textContent = val; dl.appendChild(dd);
+    }
+    row('Phone', v.phone, v.phone ? 'tel:' + v.phone.replace(/[^\d+]/g, '') : '');
+    row('Email', v.email, 'mailto:' + v.email);
+    row('Heard about us', v.heard_from); row('Came from', v.src); row('Prayer request', v.prayer_request);
+    row('Welcome email', v.welcome_email_sent_at ? 'Sent' : 'NOT SENT');
+    if (v.contacted_at) row('Contacted', fmt(v.contacted_at));
+    w.appendChild(dl);
+    var b = el('button', 'btn' + (v.contacted_at ? ' ghost' : ''), v.contacted_at ? 'Move back to not contacted' : 'Mark as contacted');
+    b.addEventListener('click', function () { b.disabled = true; api('admin_update', 'POST', { id: v.id, contacted: !v.contacted_at }).then(load).catch(function (e) { err(e.message); b.disabled = false; }); });
+    w.appendChild(b);
+    return w;
+  }
+})();
+</script>
+</body>
+</html>

@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Plan Your Visit | KIM Church (Kingdom Insights Ministries)</title>
+<meta name="description" content="New to KIM Church in Bedford, Texas? Find us at 1903 Central Dr, #202, and let us know you came.">
+<link rel="canonical" href="https://kim.church/visit">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root { --gold: #C8922A; --gold-light: #E8B84B; --gold-pale: #FBF4E8; --deep: #0D0D0D; --ink: #1A1613; --parchment: #FAF7F2; --muted: #6B6560; --border: rgba(200,146,42,0.25); --err: #B3261E; --ok: #2E7D32; }
+body { font-family: Optima, Marcellus, Candara, sans-serif; background: var(--parchment); color: var(--ink); line-height: 1.6; overflow-x: hidden; }
+a { color: var(--gold); }
+.hero { background: var(--deep); color: #F5EDD8; text-align: center; padding: 120px 24px 64px; }
+.eyebrow { font-size: 11px; letter-spacing: 0.25em; text-transform: uppercase; color: var(--gold); margin-bottom: 22px; line-height: 1.8; }
+.hero h1 { font-size: clamp(36px, 8vw, 68px); font-weight: 600; line-height: 1.05; margin-bottom: 14px; }
+.hero h1 em { font-style: italic; color: var(--gold-light); }
+.hero p { max-width: 620px; margin: 0 auto; font-size: clamp(16px, 2.4vw, 20px); font-style: italic; color: rgba(245,237,216,0.7); }
+.wrap { max-width: 760px; margin: 0 auto; padding: 0 20px 90px; }
+.card { background: #fff; border: 1px solid var(--border); padding: 26px 22px; margin: 22px 0; text-align: left; }
+.card h2 { font-size: 24px; font-weight: 600; margin-bottom: 8px; }
+.card h2 em { font-style: italic; color: var(--gold); }
+.card p { color: var(--muted); font-size: 16px; line-height: 1.8; margin-bottom: 10px; }
+.where { font-size: 20px; line-height: 1.6; color: var(--ink); margin: 6px 0 14px; }
+.where .time { display: block; color: var(--gold); font-weight: 600; margin-top: 4px; }
+.links { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 6px; }
+.links .btn { flex: 1 1 210px; text-align: center; }
+.btn { display: inline-block; background: var(--gold); color: var(--deep); border: 0; padding: 14px 28px; font: inherit; font-size: 15px; font-weight: 600; letter-spacing: 0.06em; text-decoration: none; cursor: pointer; }
+.btn:hover { background: var(--gold-light); }
+.btn:disabled { opacity: 0.55; cursor: not-allowed; }
+.btn.ghost { background: transparent; color: var(--ink); border: 1px solid var(--border); }
+.checks { list-style: none; display: grid; gap: 10px; margin-top: 10px; }
+.checks li { padding-left: 26px; position: relative; color: var(--muted); font-size: 16px; line-height: 1.7; }
+.checks li strong { color: var(--ink); }
+.checks li::before { content: ''; position: absolute; left: 4px; top: 10px; width: 8px; height: 8px; background: var(--gold); transform: rotate(45deg); }
+label.f { display: block; font-size: 14px; font-weight: 600; margin: 16px 0 5px; }
+label.f .opt { font-weight: 400; color: var(--muted); }
+input[type=text], input[type=email], input[type=tel], select, textarea { width: 100%; padding: 13px; border: 1px solid #d9cfbd; background: #fff; font: inherit; font-size: 16px; color: var(--ink); border-radius: 0; }
+textarea { min-height: 96px; resize: vertical; }
+input:focus, select:focus, textarea:focus { outline: 2px solid var(--gold); outline-offset: 0; }
+.hint { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 5px; }
+.msg { padding: 14px 16px; margin: 16px 0 0; font-size: 15px; line-height: 1.6; }
+.msg.err { background: #FCEBEA; border-left: 4px solid var(--err); color: #5f1410; }
+.thanks { border-left: 4px solid var(--ok); }
+.hidden { display: none !important; }
+.hp { position: absolute; left: -9999px; height: 0; overflow: hidden; }
+.send { margin-top: 20px; width: 100%; }
+.fine { color: var(--muted); font-size: 13px; line-height: 1.6; margin-top: 12px; }
+.foot { padding: 12px 0 0; color: var(--muted); font-size: 14px; line-height: 1.8; }
+</style>
+</head>
+<body>
+<header class="hero">
+  <p class="eyebrow">Kingdom Insights Ministries</p>
+  <h1>Welcome. <em>We are glad you are here.</em></h1>
+  <p>Whether this is your first visit or your first time in a church in a long while, there is a place for you.</p>
+</header>
+
+<main class="wrap">
+  <section class="card">
+    <h2>Where to <em>find us</em></h2>
+    <p class="where">
+      KIM Church<br>
+      1903 Central Dr, #202<br>
+      Bedford, TX 76021
+      <span class="time hidden" id="time"></span>
+    </p>
+    <div class="links">
+      <a class="btn" href="https://www.google.com/maps/search/?api=1&amp;query=1903+Central+Dr+%23202+Bedford+TX+76021" target="_blank" rel="noopener">Get directions</a>
+      <a class="btn ghost" href="tel:+16824457272">Call 682-445-7272</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>Your <em>first visit</em></h2>
+    <ul class="checks">
+      <li><strong>Come as you are.</strong> Wear what is comfortable. You are welcome here.</li>
+      <li><strong>Bring your questions.</strong> Ask anything, about God, the Bible, or our church.</li>
+      <li><strong>We would love to meet you.</strong> Say hello to someone, or let us know you came with the card below.</li>
+    </ul>
+  </section>
+
+  <section class="card" id="card">
+    <div id="form-wrap">
+      <h2>Let us know <em>you came</em></h2>
+      <p>This takes about a minute. We will send you a short welcome note, and we would be honored to pray for you.</p>
+      <form id="form" novalidate>
+        <div class="hp"><label>Website <input type="text" id="website" name="website" tabindex="-1" autocomplete="off"></label></div>
+        <label class="f" for="full_name">Your name</label>
+        <input type="text" id="full_name" autocomplete="name" maxlength="120" required>
+        <label class="f" for="email">Email</label>
+        <input type="email" id="email" autocomplete="email" inputmode="email" maxlength="254" required>
+        <label class="f" for="phone">Phone <span class="opt">(optional)</span></label>
+        <input type="tel" id="phone" autocomplete="tel" inputmode="tel" maxlength="40">
+        <label class="f" for="heard_from">How did you hear about us? <span class="opt">(optional)</span></label>
+        <select id="heard_from"><option value="">Choose one</option></select>
+        <label class="f" for="prayer_request">How can we pray for you? <span class="opt">(optional)</span></label>
+        <textarea id="prayer_request" maxlength="1500"></textarea>
+        <p class="hint">Your request goes to our pastor and is kept private.</p>
+        <div class="msg err hidden" id="err" role="alert"></div>
+        <button class="btn send" type="submit" id="send">Send</button>
+        <p class="fine">By sending this card you are asking KIM Church to email you. We will not share your information.</p>
+      </form>
+    </div>
+    <div id="thanks" class="hidden" role="status">
+      <h2>Thank you, <em id="thanks-name"></em>.</h2>
+      <p>We are glad you came. We sent a welcome note to your email. If you do not see it in a few minutes, please check your spam folder.</p>
+    </div>
+  </section>
+
+  <section class="foot">
+    <p>Questions? Call 682-445-7272 or email <a href="mailto:people@kim.church">people@kim.church</a>.</p>
+    <p>KIM Church (Kingdom Insights Ministries) is an independent community church serving the Hurst, Euless and Bedford area.</p>
+  </section>
+</main>
+
+<script>
+(function () {
+  function $(id) { return document.getElementById(id); }
+  var src = '';
+  try { src = new URLSearchParams(location.search).get('src') || ''; } catch (e) {}
+
+  // The service time and the "how did you hear" choices come from the server, so they are changed in one place.
+  fetch('/api/visit?action=info').then(function (r) { return r.json(); }).then(function (c) {
+    if (c.service_times) { var t = $('time'); t.textContent = c.service_times; t.classList.remove('hidden'); }
+    var sel = $('heard_from');
+    (c.heard || []).forEach(function (h) { var o = document.createElement('option'); o.value = h; o.textContent = h; sel.appendChild(o); });
+  }).catch(function () { /* the card still works without these */ });
+
+  function showErr(m) { var e = $('err'); e.textContent = m || ''; e.classList.toggle('hidden', !m); }
+
+  $('form').addEventListener('submit', function (ev) {
+    ev.preventDefault();
+    showErr('');
+    var name = $('full_name').value.trim(), email = $('email').value.trim();
+    if (!name) { showErr('Please tell us your name.'); $('full_name').focus(); return; }
+    if (!/^[^\s@<>",;]+@[^\s@<>",;]+\.[^\s@<>",;]+$/.test(email)) { showErr('Please enter a valid email address, so we can send you a welcome note.'); $('email').focus(); return; }
+    var btn = $('send'); btn.disabled = true; btn.textContent = 'Sending...';
+    fetch('/api/visit?action=submit', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        full_name: name, email: email, phone: $('phone').value.trim(), heard_from: $('heard_from').value,
+        prayer_request: $('prayer_request').value.trim(), src: src, website: $('website').value
+      })
+    }).then(function (r) { return r.json().catch(function () { return {}; }).then(function (j) { return { ok: r.ok, j: j }; }); })
+      .then(function (x) {
+        if (!x.ok) { showErr(x.j.error || 'Something went wrong. Please try again, or call us at 682-445-7272.'); btn.disabled = false; btn.textContent = 'Send'; return; }
+        $('thanks-name').textContent = x.j.first_name || name.split(/\s+/)[0];
+        $('form-wrap').classList.add('hidden'); $('thanks').classList.remove('hidden');
+        $('card').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      })
+      .catch(function () { showErr('We could not reach the server. Please check your connection and try again.'); btn.disabled = false; btn.textContent = 'Send'; });
+  });
+})();
+</script>
+<script src="/nav.js"></script>
+</body>
+</html>
